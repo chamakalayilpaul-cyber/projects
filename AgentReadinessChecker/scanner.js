@@ -1,0 +1,155 @@
+// Client-only mock scanner. No network calls: every "result" is a deterministic
+// simulation derived from the URL text, so the same URL always scores the same way.
+// Demo hooks: a URL containing "unreachable" / "timeout" / "blocked" simulates that error state.
+(function () {
+  const CFG = window.AGENT_READINESS_CONFIG;
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function mulberry32(seed) {
+    let a = seed;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function seededRandom(key) {
+    return mulberry32(hashString(key))();
+  }
+
+  function normalizeUrl(raw) {
+    let input = (raw || '').trim();
+    if (!input) return { ok: false, error: 'Enter a URL to check.' };
+    if (!/^https?:\/\//i.test(input)) input = 'https://' + input;
+    let url;
+    try {
+      url = new URL(input);
+    } catch (e) {
+      return { ok: false, error: 'That doesn’t look like a valid URL.' };
+    }
+    if (!url.hostname.includes('.') || url.hostname.length < 4) {
+      return { ok: false, error: 'That doesn’t look like a valid URL.' };
+    }
+    url.hash = '';
+    return { ok: true, url: url.toString().replace(/\/$/, ''), hostname: url.hostname };
+  }
+
+  function simulatedErrorFor(normalized) {
+    const lower = normalized.toLowerCase();
+    if (lower.includes('unreachable')) return 'unreachable';
+    if (lower.includes('timeout')) return 'timeout';
+    if (lower.includes('blocked')) return 'blocked';
+    return null;
+  }
+
+  function isApplicable(check, hostname) {
+    if (check.applicable === 'commerce') {
+      return seededRandom('commerce:' + hostname) < 0.4;
+    }
+    return true;
+  }
+
+  function outcomeFor(normalizedUrl, checkId) {
+    const r = seededRandom(normalizedUrl + '::' + checkId);
+    if (r < 0.55) return 'pass';
+    if (r < 0.8) return 'warn';
+    return 'fail';
+  }
+
+  function pointsFor(outcome, weight) {
+    if (outcome === 'pass') return weight;
+    if (outcome === 'warn') return weight * 0.5;
+    return 0;
+  }
+
+  function gradeFor(score) {
+    const bands = CFG.gradeBands;
+    for (let i = 0; i < bands.length; i++) {
+      if (score >= bands[i].min) return bands[i].grade;
+    }
+    return 'F';
+  }
+
+  function runScan(rawUrl) {
+    const normalized = normalizeUrl(rawUrl);
+    if (!normalized.ok) return { ok: false, error: normalized.error };
+
+    const simulatedError = simulatedErrorFor(rawUrl);
+    if (simulatedError) return { ok: false, error: simulatedError, normalizedUrl: normalized.url };
+
+    const categories = CFG.categories.map((cat) => {
+      let earned = 0;
+      let maxPoints = 0;
+      const checks = cat.checks.map((check) => {
+        const applicable = isApplicable(check, normalized.hostname);
+        if (check.informational || !applicable) {
+          const outcome = check.informational ? outcomeFor(normalized.url, check.id) : null;
+          return {
+            id: check.id,
+            label: check.label,
+            why: check.why,
+            weight: check.weight,
+            informational: !!check.informational,
+            applicable,
+            outcome,
+            points: 0,
+            evidence: outcome ? check.evidence[outcome] : null,
+            fix: outcome && outcome !== 'pass' ? check.fix[outcome] : null,
+          };
+        }
+        const outcome = outcomeFor(normalized.url, check.id);
+        const points = pointsFor(outcome, check.weight);
+        earned += points;
+        maxPoints += check.weight;
+        return {
+          id: check.id,
+          label: check.label,
+          why: check.why,
+          weight: check.weight,
+          informational: false,
+          applicable: true,
+          outcome,
+          points,
+          evidence: check.evidence[outcome],
+          fix: outcome !== 'pass' ? check.fix[outcome] : null,
+        };
+      });
+
+      const categoryScore = maxPoints > 0 ? Math.round((earned / maxPoints) * cat.weight) : cat.weight;
+      return { id: cat.id, label: cat.label, blurb: cat.blurb, weight: cat.weight, score: categoryScore, checks };
+    });
+
+    const score = Math.max(0, Math.min(100, Math.round(categories.reduce((sum, c) => sum + c.score, 0))));
+    const grade = gradeFor(score);
+
+    const allChecks = categories.flatMap((cat) =>
+      cat.checks
+        .filter((c) => c.applicable && !c.informational && c.outcome !== 'pass')
+        .map((c) => ({ ...c, categoryId: cat.id, categoryLabel: cat.label, impact: c.weight * (c.outcome === 'fail' ? 1 : 0.5) }))
+    );
+    const topFixes = allChecks.sort((a, b) => b.impact - a.impact).slice(0, 3);
+
+    return {
+      ok: true,
+      normalizedUrl: normalized.url,
+      scannedAt: new Date().toISOString(),
+      score,
+      grade,
+      categories,
+      topFixes,
+    };
+  }
+
+  window.AgentReadinessScanner = { runScan, normalizeUrl };
+})();
