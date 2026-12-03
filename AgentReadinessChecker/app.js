@@ -365,6 +365,15 @@
 
   function setupScrollSpy() {
     const tabs = $$('#report-nav-tabs a');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', (e) => {
+        const id = tab.getAttribute('href').slice(1);
+        const target = document.getElementById(id);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ block: 'start' });
+      });
+    });
     const sections = ['section-overview', 'section-find', 'section-read', 'section-act', 'section-trust']
       .map((id) => document.getElementById(id))
       .filter(Boolean);
@@ -402,7 +411,7 @@
     });
     $('#back-to-landing').addEventListener('click', (e) => {
       e.preventDefault();
-      goToLanding(true);
+      history.back();
     });
     $('#footer-check-another').addEventListener('click', (e) => {
       e.preventDefault();
