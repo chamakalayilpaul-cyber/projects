@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Agent Readiness Checker – Birdeye</title>
+<meta name="description" content="Enter your URL and get a free score on whether AI agents can find, read, and act on your site, plus the exact fixes to raise it." />
+<link rel="canonical" href="https://birdeye.com/ai-agent-readiness-checker/" />
+<meta property="og:title" content="AI Agent Readiness Checker – Birdeye" />
+<meta property="og:description" content="Free score on whether AI agents can find, read, and act on your site, plus prioritized fixes." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="AI Agent Readiness Checker – Birdeye" />
+<meta name="twitter:description" content="Free score on whether AI agents can find, read, and act on your site, plus prioritized fixes." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="style.css" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What does \"agent readiness\" mean?",
+      "acceptedAnswer": { "@type": "Answer", "text": "It's whether an AI agent, such as a crawler, a chatbot browsing on a user's behalf, or an autonomous shopping or research agent, can find your site, read its content without running JavaScript, and in some cases take an action on it, like filling out a form or calling an API." }
+    },
+    {
+      "@type": "Question",
+      "name": "How is the score calculated?",
+      "acceptedAnswer": { "@type": "Answer", "text": "We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don't apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this the same as SEO?",
+      "acceptedAnswer": { "@type": "Answer", "text": "They overlap, but agent readiness goes further: it also looks at whether agents can act on your site through things like WebMCP, OpenAPI specs, and machine-operable forms, not just whether your content gets indexed." }
+    },
+    {
+      "@type": "Question",
+      "name": "Do you store the pages you scan?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. We don't store or log page content. In a production version we'd only keep the URL, the score, and a timestamp, and only if that's needed for analytics." }
+    },
+    {
+      "@type": "Question",
+      "name": "Why did a check come back as \"not applicable\"?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Some checks, like commerce and booking signals, only make sense for certain kinds of sites. When a check doesn't apply to yours, we leave it out of the score instead of marking it as a failure." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is this free tool the same as the AI Visibility Checker?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No, the AI Visibility Checker scores how often and how favorably AI answer engines mention your brand. This tool scores whether your site's own technical setup lets agents find, read, and act on it in the first place." }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="blob-field" aria-hidden="true">
+  <div class="blob blob--purple"></div>
+  <div class="blob blob--blue"></div>
+</div>
+
+<header class="topbar" id="landing-topbar">
+  <div class="container">
+    <a class="logo" href="#main"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+    <a class="btn btn--cta btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule a Demo</a>
+  </div>
+</header>
+
+<header class="report-topbar" id="report-topbar" hidden>
+  <div class="container">
+    <a class="logo" href="#" id="back-to-landing"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+    <nav class="report-nav-tabs" id="report-nav-tabs" aria-label="Report sections">
+      <a href="#section-overview">Overview</a>
+      <a href="#section-find">Find</a>
+      <a href="#section-read">Read</a>
+      <a href="#section-act">Act</a>
+      <a href="#section-trust">Trust</a>
+    </nav>
+    <div class="actions">
+      <button type="button" class="btn btn--secondary btn--sm" id="download-report-btn">Download Report</button>
+      <a class="btn btn--cta btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule Demo</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div id="view-landing">
+    <section class="hero">
+      <div class="container">
+        <h1>Will AI agents actually be able to use your site?</h1>
+        <p class="sub">Enter a URL and get a free score on whether AI agents can find it, read it, and act on it, plus the exact fixes to raise your score.</p>
+
+        <form class="scan-form" id="scan-form" novalidate>
+          <label for="url-input" class="sr-only">Website URL</label>
+          <div class="scan-pill">
+            <input id="url-input" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" />
+            <button type="submit" class="btn btn--primary" id="scan-submit">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span id="scan-submit-label">Check readiness</span>
+            </button>
+          </div>
+          <p class="field-error" id="field-error" role="alert" hidden></p>
+        </form>
+
+        <div class="chips" aria-label="Example URLs">
+          <button type="button" class="chip" data-url="wikipedia.org">wikipedia.org</button>
+          <button type="button" class="chip" data-url="shopify.com">shopify.com</button>
+          <button type="button" class="chip" data-url="stripe.com">stripe.com</button>
+        </div>
+
+        <p class="privacy-note">We don't store the pages we scan, only the URL and score, briefly, to prevent abuse.</p>
+      </div>
+    </section>
+
+    <section aria-live="polite">
+      <div class="container">
+        <div class="error-panel" id="error-panel" hidden>
+          <h2 id="error-title">We couldn't check that site</h2>
+          <p id="error-message"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <div class="container">
+        <h2>What is agent readiness?</h2>
+        <p class="lead">
+          AI agents, such as search crawlers, chatbots browsing on a user's behalf, and autonomous shopping or research
+          agents, are starting to visit sites the way people used to: following links, reading pages, and
+          filling out forms. Most of today's web wasn't built with them in mind. Agent readiness is a measure
+          of how well your site holds up when the visitor isn't a person at a browser, but a program with a
+          task to finish.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="how-we-score">
+      <div class="container">
+        <h2>How we score</h2>
+        <p class="lead">Every check falls into one of four categories, weighted by how much it actually affects an agent's ability to use your site.</p>
+        <div class="score-model-grid" id="score-model-grid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="container">
+        <h2>Frequently asked questions</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>What does "agent readiness" mean?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">It's whether an AI agent, such as a crawler, a chatbot browsing on a user's behalf, or an autonomous shopping or research agent, can find your site, read its content without running JavaScript, and in some cases take an action on it, like filling out a form or calling an API.</div>
+          </details>
+          <details class="faq-item">
+            <summary>How is the score calculated?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don't apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Is this the same as SEO?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">They overlap, but agent readiness goes further: it also looks at whether agents can act on your site through things like WebMCP, OpenAPI specs, and machine-operable forms, not just whether your content gets indexed.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Do you store the pages you scan?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">No. We don't store or log page content. In a production version we'd only keep the URL, the score, and a timestamp, and only if that's needed for analytics.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Why did a check come back as "not applicable"?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">Some checks, like commerce and booking signals, only make sense for certain kinds of sites. When a check doesn't apply to yours, we leave it out of the score instead of marking it as a failure.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Is this free tool the same as the AI Visibility Checker?<span class="plus" aria-hidden="true">+</span></summary>
+            <div class="body">No, the AI Visibility Checker scores how often and how favorably AI answer engines mention your brand. This tool scores whether your site's own technical setup lets agents find, read, and act on it in the first place.</div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="view-report" hidden>
+    <div class="report-top-wash">
+    <section class="report-header">
+      <div class="container">
+        <h2 id="report-title">–</h2>
+        <p id="report-meta"></p>
+      </div>
+    </section>
+
+    <section id="section-overview" class="overview-section">
+      <div class="container">
+        <div class="score-hero" id="score-hero"></div>
+        <div class="score-message" id="score-message"></div>
+
+        <div class="overview-card">
+          <div class="overview-split">
+            <div class="radar-card">
+              <h2>Readiness by category</h2>
+              <p class="radar-sub">How each category scored, as a share of its own points</p>
+              <div class="radar-svg-wrap" id="radar-wrap"></div>
+            </div>
+
+            <div class="top-fixes" id="top-fixes-wrap" hidden>
+              <h2>Top 3 fixes to make first</h2>
+              <ol id="top-fixes-list"></ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <div id="category-sections"></div>
+  </div>
+</main>
+
+<section class="footer-cta">
+  <div class="container">
+    <h2>Ready to make your site agent-ready?</h2>
+    <p>Fix what's holding your site back, so agents can find, read, and act on it without friction.</p>
+    <div class="actions">
+      <a class="btn btn--gradient" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule a Demo</a>
+      <a class="btn btn--secondary" href="#" id="footer-check-another">Check another site's readiness</a>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">© 2026 Birdeye Inc. · Prototype for internal review, not for public deployment.</div>
+</footer>
+
+<script src="config.js"></script>
+<script src="scanner.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
