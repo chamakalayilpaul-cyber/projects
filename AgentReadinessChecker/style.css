@@ -164,6 +164,13 @@ button {
   height: 64px;
   gap: 16px;
 }
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-shrink: 0;
+  min-width: 0;
+}
 .logo {
   display: inline-flex;
   align-items: center;
@@ -172,6 +179,60 @@ button {
 .logo-img {
   height: 24px;
   width: auto;
+}
+
+.style-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.style-switch-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-alt);
+}
+.segmented-opt {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.segmented-opt:hover {
+  color: var(--ink);
+}
+.segmented-opt.is-active {
+  background: var(--white);
+  color: var(--primary-blue);
+  font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
+@media (max-width: 600px) {
+  .style-switch-label {
+    display: none;
+  }
+  .topbar-left {
+    gap: 10px;
+  }
+  .segmented-opt {
+    padding: 0 10px;
+    font-size: 12px;
+  }
 }
 .report-nav-tabs {
   display: flex;

@@ -64,14 +64,32 @@
 
 <header class="topbar" id="landing-topbar">
   <div class="container">
-    <a class="logo" href="#main"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+    <div class="topbar-left">
+      <a class="logo" href="#main"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+      <div class="style-switch" role="group" aria-label="Checking style">
+        <span class="style-switch-label">Style</span>
+        <div class="segmented">
+          <button type="button" class="segmented-opt is-active" data-style="ai-search" aria-pressed="true">AI search</button>
+          <button type="button" class="segmented-opt" data-style="ora-ai" aria-pressed="false">Ora.ai</button>
+        </div>
+      </div>
+    </div>
     <a class="btn btn--cta btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule a Demo</a>
   </div>
 </header>
 
 <header class="report-topbar" id="report-topbar" hidden>
   <div class="container">
-    <a class="logo" href="#" id="back-to-landing"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+    <div class="topbar-left">
+      <a class="logo" href="#" id="back-to-landing"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
+      <div class="style-switch" role="group" aria-label="Checking style">
+        <span class="style-switch-label">Style</span>
+        <div class="segmented">
+          <button type="button" class="segmented-opt is-active" data-style="ai-search" aria-pressed="true">AI search</button>
+          <button type="button" class="segmented-opt" data-style="ora-ai" aria-pressed="false">Ora.ai</button>
+        </div>
+      </div>
+    </div>
     <nav class="report-nav-tabs" id="report-nav-tabs" aria-label="Report sections">
       <a href="#section-overview">Overview</a>
       <a href="#section-find">Find</a>
