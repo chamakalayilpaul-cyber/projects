@@ -53,6 +53,18 @@
     return null;
   }
 
+  // Reserved demo domains: typing one of these forces a believable low/medium/high
+  // overall score (consistently in both the AI-search and Ora.ai report styles),
+  // so a specific case can always be pulled up on demand instead of hunting for a
+  // URL that happens to hash into the right band.
+  function scoreCaseFor(normalizedUrl) {
+    const lower = normalizedUrl.toLowerCase();
+    if (lower.includes('lowscore')) return 'low';
+    if (lower.includes('mediumscore')) return 'medium';
+    if (lower.includes('highscore')) return 'high';
+    return null;
+  }
+
   function isApplicable(check, hostname) {
     if (check.applicable === 'commerce') {
       return seededRandom('commerce:' + hostname) < 0.4;
@@ -62,6 +74,22 @@
 
   function outcomeFor(normalizedUrl, checkId) {
     const r = seededRandom(normalizedUrl + '::' + checkId);
+    const forcedTier = scoreCaseFor(normalizedUrl);
+    if (forcedTier === 'high') {
+      if (r < 0.9) return 'pass';
+      if (r < 0.98) return 'warn';
+      return 'fail';
+    }
+    if (forcedTier === 'medium') {
+      if (r < 0.35) return 'pass';
+      if (r < 0.88) return 'warn';
+      return 'fail';
+    }
+    if (forcedTier === 'low') {
+      if (r < 0.03) return 'pass';
+      if (r < 0.18) return 'warn';
+      return 'fail';
+    }
     if (r < 0.55) return 'pass';
     if (r < 0.8) return 'warn';
     return 'fail';
@@ -195,5 +223,5 @@
     };
   }
 
-  window.AgentReadinessScanner = { runScan, normalizeUrl };
+  window.AgentReadinessScanner = { runScan, normalizeUrl, scoreCaseFor };
 })();

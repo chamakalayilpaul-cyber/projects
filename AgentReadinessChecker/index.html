@@ -62,17 +62,19 @@
   <div class="blob blob--blue"></div>
 </div>
 
+<div class="style-switch style-switch--floating" role="group" aria-label="Checking style">
+  <span class="style-switch-label">Style</span>
+  <div class="segmented">
+    <button type="button" class="segmented-opt" data-style="ai-search" aria-pressed="false">AI search</button>
+    <button type="button" class="segmented-opt is-active" data-style="ora-ai" aria-pressed="true">Ora.ai</button>
+    <button type="button" class="segmented-opt" data-style="ora-2" aria-pressed="false">Ora 2</button>
+  </div>
+</div>
+
 <header class="topbar" id="landing-topbar">
   <div class="container">
     <div class="topbar-left">
       <a class="logo" href="#main"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
-      <div class="style-switch" role="group" aria-label="Checking style">
-        <span class="style-switch-label">Style</span>
-        <div class="segmented">
-          <button type="button" class="segmented-opt is-active" data-style="ai-search" aria-pressed="true">AI search</button>
-          <button type="button" class="segmented-opt" data-style="ora-ai" aria-pressed="false">Ora.ai</button>
-        </div>
-      </div>
     </div>
     <a class="btn btn--cta btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule a Demo</a>
   </div>
@@ -82,27 +84,13 @@
   <div class="container">
     <div class="topbar-left">
       <a class="logo" href="#" id="back-to-landing"><img src="assets/birdeye-logo.svg" alt="Birdeye" class="logo-img" /></a>
-      <div class="style-switch" role="group" aria-label="Checking style">
-        <span class="style-switch-label">Style</span>
-        <div class="segmented">
-          <button type="button" class="segmented-opt is-active" data-style="ai-search" aria-pressed="true">AI search</button>
-          <button type="button" class="segmented-opt" data-style="ora-ai" aria-pressed="false">Ora.ai</button>
-        </div>
-      </div>
     </div>
-    <nav class="report-nav-tabs" id="report-nav-tabs-ai-search" aria-label="Report sections">
+    <nav class="report-nav-tabs" id="report-nav-tabs-ai-search" aria-label="Report sections" hidden>
       <a href="#section-overview">Overview</a>
       <a href="#section-find">Find</a>
       <a href="#section-read">Read</a>
       <a href="#section-act">Act</a>
       <a href="#section-trust">Trust</a>
-    </nav>
-    <nav class="report-nav-tabs" id="report-nav-tabs-ora-ai" aria-label="Report sections" hidden>
-      <a href="#section-ora-overview">Overview</a>
-      <a href="#ora-layer-discovery">Discovery</a>
-      <a href="#ora-layer-access">Access</a>
-      <a href="#ora-layer-usability">Usability</a>
-      <a href="#ora-layer-payments">Payments</a>
     </nav>
     <div class="actions">
       <button type="button" class="btn btn--secondary btn--sm" id="download-report-btn">Download Report</button>
@@ -115,8 +103,8 @@
   <div id="view-landing">
     <section class="hero">
       <div class="container">
-        <h1>Will AI agents actually be able to use your site?</h1>
-        <p class="sub">Enter a URL and get a free score on whether AI agents can find it, read it, and act on it, plus the exact fixes to raise your score.</p>
+        <h1>Invisible to AI agents means invisible to their users</h1>
+        <p class="sub">Get a free score on whether AI agents can find, read, act on, and trust your site, plus exactly what to fix.</p>
 
         <form class="scan-form" id="scan-form" novalidate>
           <label for="url-input" class="sr-only">Website URL</label>
@@ -177,7 +165,7 @@
           </details>
           <details class="faq-item">
             <summary>How is the score calculated?<span class="plus" aria-hidden="true">+</span></summary>
-            <div class="body">We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don't apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you.</div>
+            <div class="body" id="faq-score-calc-answer">We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don't apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you.</div>
           </details>
           <details class="faq-item">
             <summary>Is this the same as SEO?<span class="plus" aria-hidden="true">+</span></summary>
@@ -201,7 +189,7 @@
   </div>
 
   <div id="view-report" hidden>
-    <div id="style-ai-search-report">
+    <div id="style-ai-search-report" hidden>
       <div class="report-top-wash">
       <section class="report-header">
         <div class="container">
@@ -212,7 +200,10 @@
 
       <section id="section-overview" class="overview-section">
         <div class="container">
-          <div class="score-hero" id="score-hero"></div>
+          <div class="score-hero-row">
+            <div class="score-hero" id="score-hero"></div>
+            <div class="score-bars" id="score-bars"></div>
+          </div>
           <div class="score-message" id="score-message"></div>
 
           <div class="overview-card">
@@ -236,7 +227,7 @@
       <div id="category-sections"></div>
     </div>
 
-    <div id="style-ora-ai-report" hidden>
+    <div id="style-ora-ai-report">
       <div class="report-top-wash">
       <section class="report-header">
         <div class="container">
@@ -248,31 +239,22 @@
       <section id="section-ora-overview" class="overview-section">
         <div class="container">
           <div id="ora-score-block"></div>
-          <div class="ora-layers" id="ora-layers"></div>
 
           <div class="ora-goals-card">
             <div class="ora-goals-head">
               <h2>Readiness checklist</h2>
-              <div class="segmented" id="ora-groupby">
-                <button type="button" class="segmented-opt is-active" data-group="goals">Goals</button>
-                <button type="button" class="segmented-opt" data-group="layers">Layers</button>
-                <button type="button" class="segmented-opt" data-group="protocols">Protocols</button>
-                <button type="button" class="segmented-opt" data-group="status">Status</button>
+              <div class="ora-groupby-control">
+                <span class="ora-groupby-label">Group by</span>
+                <div class="segmented" id="ora-groupby">
+                  <button type="button" class="segmented-opt is-active" data-group="layers">Layers</button>
+                  <button type="button" class="segmented-opt" data-group="protocols">Protocols</button>
+                </div>
               </div>
             </div>
             <div id="ora-goal-list"></div>
           </div>
 
-          <div id="ora-journey-card"></div>
-
-          <div class="ora-split-row">
-            <div id="ora-locked-card"></div>
-            <div id="ora-research-card"></div>
-          </div>
-
-          <div id="ora-cta-card"></div>
-
-          <p class="ora-llms-note" id="ora-llms-note"></p>
+          <div class="ora-research-card" id="ora-research-card"></div>
         </div>
       </section>
       </div>
@@ -294,6 +276,45 @@
 <footer class="site-footer">
   <div class="container">© 2026 Birdeye Inc. · Prototype for internal review, not for public deployment.</div>
 </footer>
+
+<div class="ora-fix-modal-backdrop" id="ora-fix-modal" hidden>
+  <div class="ora-fix-modal" role="dialog" aria-modal="true" aria-labelledby="ora-fix-modal-title">
+    <div class="ora-fix-modal-head">
+      <div>
+        <p class="ora-fix-modal-eyebrow" id="ora-fix-modal-eyebrow"></p>
+        <h2 id="ora-fix-modal-title">Fix it manually</h2>
+      </div>
+      <button type="button" class="ora-fix-modal-close" id="ora-fix-modal-close" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+    <div class="ora-fix-modal-body">
+      <div class="ora-fix-step">
+        <span class="ora-fix-step-num">1</span>
+        <div class="ora-fix-step-body">
+          <p>Copy the prompt</p>
+          <div class="ora-fix-prompt-box">
+            <p class="ora-fix-prompt-text" id="ora-fix-prompt-text"></p>
+            <div class="ora-fix-copy-row">
+              <button type="button" class="ora-fix-copy-btn" id="ora-fix-copy-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span>Copy prompt</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ora-fix-step">
+        <span class="ora-fix-step-num">2</span>
+        <div class="ora-fix-step-body"><p>Paste it into your AI assistant. If it's connected to your site, it can make the fix. If not, it will walk you through it.</p></div>
+      </div>
+      <div class="ora-fix-step">
+        <span class="ora-fix-step-num">3</span>
+        <div class="ora-fix-step-body"><p>Scan again when you're done</p></div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="config.js"></script>
 <script src="scanner.js"></script>
