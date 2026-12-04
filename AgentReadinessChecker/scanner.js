@@ -67,6 +67,49 @@
     return 'fail';
   }
 
+  // Deterministically shuffles a category's scoreable checks per URL, then cycles a
+  // pass/warn/fail/pass pattern across them so every category shows a believable mix
+  // (some good, some average, some bad) instead of leaving it to chance.
+  function seededShuffle(arr, seedKey) {
+    const rand = mulberry32(hashString(seedKey));
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  const OUTCOME_TIERS = ['pass', 'warn', 'fail'];
+
+  // Independent per-check odds already give most categories a natural mix. The only
+  // fix needed is the occasional category that lands on the same outcome for every
+  // check by chance, which reads as suspiciously uniform, so nudge just those back
+  // toward a believable good/average/bad spread.
+  function categoryOutcomeMap(normalizedUrl, cat, hostname) {
+    const scoreable = cat.checks.filter((c) => !c.informational && isApplicable(c, hostname));
+    const map = {};
+    scoreable.forEach((c) => {
+      map[c.id] = outcomeFor(normalizedUrl, c.id);
+    });
+    const distinctCount = new Set(scoreable.map((c) => map[c.id])).size;
+    if (scoreable.length >= 2 && distinctCount === 1) {
+      const baseTier = OUTCOME_TIERS.indexOf(map[scoreable[0].id]);
+      const order = seededShuffle(
+        scoreable.map((c) => c.id),
+        normalizedUrl + '::order::' + cat.id
+      );
+      order.forEach((id, i) => {
+        if (i % 2 === 1) {
+          map[id] = OUTCOME_TIERS[(baseTier + 1) % OUTCOME_TIERS.length];
+        }
+      });
+    }
+    return map;
+  }
+
   function pointsFor(outcome, weight) {
     if (outcome === 'pass') return weight;
     if (outcome === 'warn') return weight * 0.5;
@@ -91,6 +134,7 @@
     const categories = CFG.categories.map((cat) => {
       let earned = 0;
       let maxPoints = 0;
+      const outcomeMap = categoryOutcomeMap(normalized.url, cat, normalized.hostname);
       const checks = cat.checks.map((check) => {
         const applicable = isApplicable(check, normalized.hostname);
         if (check.informational || !applicable) {
@@ -108,7 +152,7 @@
             fix: outcome && outcome !== 'pass' ? check.fix[outcome] : null,
           };
         }
-        const outcome = outcomeFor(normalized.url, check.id);
+        const outcome = outcomeMap[check.id];
         const points = pointsFor(outcome, check.weight);
         earned += points;
         maxPoints += check.weight;

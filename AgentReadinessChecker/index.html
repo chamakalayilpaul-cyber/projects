@@ -90,12 +90,19 @@
         </div>
       </div>
     </div>
-    <nav class="report-nav-tabs" id="report-nav-tabs" aria-label="Report sections">
+    <nav class="report-nav-tabs" id="report-nav-tabs-ai-search" aria-label="Report sections">
       <a href="#section-overview">Overview</a>
       <a href="#section-find">Find</a>
       <a href="#section-read">Read</a>
       <a href="#section-act">Act</a>
       <a href="#section-trust">Trust</a>
+    </nav>
+    <nav class="report-nav-tabs" id="report-nav-tabs-ora-ai" aria-label="Report sections" hidden>
+      <a href="#section-ora-overview">Overview</a>
+      <a href="#ora-layer-discovery">Discovery</a>
+      <a href="#ora-layer-access">Access</a>
+      <a href="#ora-layer-usability">Usability</a>
+      <a href="#ora-layer-payments">Payments</a>
     </nav>
     <div class="actions">
       <button type="button" class="btn btn--secondary btn--sm" id="download-report-btn">Download Report</button>
@@ -113,21 +120,18 @@
 
         <form class="scan-form" id="scan-form" novalidate>
           <label for="url-input" class="sr-only">Website URL</label>
-          <div class="scan-pill">
-            <input id="url-input" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" />
-            <button type="submit" class="btn btn--primary" id="scan-submit">
-              <span class="btn-spinner" aria-hidden="true"></span>
-              <span id="scan-submit-label">Check readiness</span>
-            </button>
+          <div class="scan-field-wrap">
+            <div class="scan-pill">
+              <input id="url-input" name="url" type="text" inputmode="url" autocomplete="off" placeholder="yourcompany.com" />
+              <button type="submit" class="btn btn--primary" id="scan-submit">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="scan-submit-label">Check readiness</span>
+              </button>
+            </div>
+            <ul class="url-suggestions" id="url-suggestions" hidden></ul>
           </div>
           <p class="field-error" id="field-error" role="alert" hidden></p>
         </form>
-
-        <div class="chips" aria-label="Example URLs">
-          <button type="button" class="chip" data-url="wikipedia.org">wikipedia.org</button>
-          <button type="button" class="chip" data-url="shopify.com">shopify.com</button>
-          <button type="button" class="chip" data-url="stripe.com">stripe.com</button>
-        </div>
 
         <p class="privacy-note">We don't store the pages we scan, only the URL and score, briefly, to prevent abuse.</p>
       </div>
@@ -197,38 +201,82 @@
   </div>
 
   <div id="view-report" hidden>
-    <div class="report-top-wash">
-    <section class="report-header">
-      <div class="container">
-        <h2 id="report-title">–</h2>
-        <p id="report-meta"></p>
-      </div>
-    </section>
+    <div id="style-ai-search-report">
+      <div class="report-top-wash">
+      <section class="report-header">
+        <div class="container">
+          <h2 id="report-title">–</h2>
+          <p id="report-meta"></p>
+        </div>
+      </section>
 
-    <section id="section-overview" class="overview-section">
-      <div class="container">
-        <div class="score-hero" id="score-hero"></div>
-        <div class="score-message" id="score-message"></div>
+      <section id="section-overview" class="overview-section">
+        <div class="container">
+          <div class="score-hero" id="score-hero"></div>
+          <div class="score-message" id="score-message"></div>
 
-        <div class="overview-card">
-          <div class="overview-split">
-            <div class="radar-card">
-              <h2>Readiness by category</h2>
-              <p class="radar-sub">How each category scored, as a share of its own points</p>
-              <div class="radar-svg-wrap" id="radar-wrap"></div>
-            </div>
+          <div class="overview-card">
+            <div class="overview-split">
+              <div class="radar-card">
+                <h2>Readiness by category</h2>
+                <p class="radar-sub">How each category scored, as a share of its own points</p>
+                <div class="radar-svg-wrap" id="radar-wrap"></div>
+              </div>
 
-            <div class="top-fixes" id="top-fixes-wrap" hidden>
-              <h2>Top 3 fixes to make first</h2>
-              <ol id="top-fixes-list"></ol>
+              <div class="top-fixes" id="top-fixes-wrap" hidden>
+                <h2>Top 3 fixes to make first</h2>
+                <ol id="top-fixes-list"></ol>
+              </div>
             </div>
           </div>
         </div>
+      </section>
       </div>
-    </section>
+
+      <div id="category-sections"></div>
     </div>
 
-    <div id="category-sections"></div>
+    <div id="style-ora-ai-report" hidden>
+      <div class="report-top-wash">
+      <section class="report-header">
+        <div class="container">
+          <h2 id="ora-report-title">–</h2>
+          <p id="ora-report-meta"></p>
+        </div>
+      </section>
+
+      <section id="section-ora-overview" class="overview-section">
+        <div class="container">
+          <div id="ora-score-block"></div>
+          <div class="ora-layers" id="ora-layers"></div>
+
+          <div class="ora-goals-card">
+            <div class="ora-goals-head">
+              <h2>Readiness checklist</h2>
+              <div class="segmented" id="ora-groupby">
+                <button type="button" class="segmented-opt is-active" data-group="goals">Goals</button>
+                <button type="button" class="segmented-opt" data-group="layers">Layers</button>
+                <button type="button" class="segmented-opt" data-group="protocols">Protocols</button>
+                <button type="button" class="segmented-opt" data-group="status">Status</button>
+              </div>
+            </div>
+            <div id="ora-goal-list"></div>
+          </div>
+
+          <div id="ora-journey-card"></div>
+
+          <div class="ora-split-row">
+            <div id="ora-locked-card"></div>
+            <div id="ora-research-card"></div>
+          </div>
+
+          <div id="ora-cta-card"></div>
+
+          <p class="ora-llms-note" id="ora-llms-note"></p>
+        </div>
+      </section>
+      </div>
+    </div>
   </div>
 </main>
 
