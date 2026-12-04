@@ -310,9 +310,298 @@
     $('#error-panel').hidden = false;
   }
 
+  // ── Ora.ai style: a second mock report, structured like Ora's real public
+  // agent-readiness report (layers + goal checklist + grouping), built from the
+  // same scan result so both styles describe the same site consistently. ──
+  const ORA_LAYERS = [
+    { id: 'discovery', label: 'Discovery', weight: 20 },
+    { id: 'access', label: 'Access', weight: 30 },
+    { id: 'usability', label: 'Usability', weight: 40 },
+    { id: 'payments', label: 'Payments', weight: 10, commerce: true },
+  ];
+
+  const ORA_GOALS = [
+    { id: 'discover-trust', layer: 'discovery', question: 'Can an agent discover and trust you?', protocols: ['ROBOTS', 'SITEMAP', 'DISCOVERY'] },
+    { id: 'welcome-agents', layer: 'discovery', question: 'Do you welcome agents?', protocols: ['ROBOTS', 'CRAWL', 'BOT AUTH'] },
+    { id: 'understand-you', layer: 'access', question: 'Does an agent understand who you are and what you do?', protocols: ['HTML', 'JSON-LD', 'LLMS.TXT', 'DOCS'] },
+    { id: 'integrate', layer: 'access', question: 'Can an agent integrate with you?', protocols: ['DOCS', 'API', 'MCP', 'SDK'] },
+    { id: 'well-built', layer: 'access', question: 'Is your integration well-built?', protocols: ['API', 'MCP'] },
+    { id: 'authenticate', layer: 'access', question: 'Can an agent authenticate to you?', protocols: ['OAUTH', 'SDK', 'AUTH.MD'] },
+    { id: 'reliable-prod', layer: 'usability', question: 'Can an agent use you reliably in production?', protocols: ['API', 'MCP', 'OPS'] },
+    { id: 'user-act', layer: 'usability', question: 'Can a user act through an agent?', protocols: ['APPS'] },
+    { id: 'operate-site', layer: 'usability', question: 'Can an agent operate your website directly?', protocols: ['WEBMCP', 'MARKDOWN', 'A11Y'] },
+    { id: 'transact', layer: 'payments', question: 'Can an agent transact with you?', protocols: ['PRICING', 'X402', 'UCP'] },
+  ];
+
+  const ORA_GRADE_BANDS = [
+    { min: 95, grade: 'A+', descriptor: 'Leading' },
+    { min: 90, grade: 'A', descriptor: 'Leading' },
+    { min: 80, grade: 'B', descriptor: 'Strong' },
+    { min: 65, grade: 'C', descriptor: 'Developing' },
+    { min: 50, grade: 'D', descriptor: 'Lagging' },
+    { min: 0, grade: 'F', descriptor: 'At risk' },
+  ];
+
+  function oraSeeded(key) {
+    let h = 2166136261;
+    for (let i = 0; i < key.length; i++) {
+      h ^= key.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let a = h | 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  function oraGradeFor(score) {
+    return ORA_GRADE_BANDS.find((b) => score >= b.min);
+  }
+
+  function runOraMock(baseResult) {
+    const url = baseResult.normalizedUrl;
+    const act = baseResult.categories.find((c) => c.id === 'act');
+    const commerceCheck = act && act.checks.find((c) => c.id === 'commerce_signals');
+    const commerceApplicable = commerceCheck ? commerceCheck.applicable : true;
+
+    const goals = ORA_GOALS.map((g) => {
+      // Skewed toward the higher end (most sites do okay, some excel, a few genuinely struggle),
+      // matching the overall grade spread of the AI-search scanner instead of a flat 0-100 roll.
+      const pct = Math.round(100 * Math.pow(oraSeeded(url + '::ora::' + g.id), 0.45));
+      return Object.assign({}, g, { pct });
+    });
+
+    const layers = ORA_LAYERS.map((l) => {
+      const applicable = l.commerce ? commerceApplicable : true;
+      const layerGoals = goals.filter((g) => g.layer === l.id);
+      const evenWeight = l.weight / layerGoals.length;
+      const earned = applicable ? layerGoals.reduce((sum, g) => sum + (g.pct / 100) * evenWeight, 0) : 0;
+      return Object.assign({}, l, { applicable, earned, goals: layerGoals });
+    });
+
+    const applicableLayers = layers.filter((l) => l.applicable);
+    const totalWeight = applicableLayers.reduce((s, l) => s + l.weight, 0);
+    const totalEarned = applicableLayers.reduce((s, l) => s + l.earned, 0);
+    const overall = totalWeight > 0 ? Math.round((totalEarned / totalWeight) * 100) : 0;
+    const band = oraGradeFor(overall);
+
+    return { url, overall, grade: band.grade, descriptor: band.descriptor, layers, goals };
+  }
+
+  function oraSummaryText(ora, host, format) {
+    const lines = ora.layers.map((l) => l.label + ': ' + (l.applicable ? Math.round(l.earned) + '/' + l.weight : 'N/A'));
+    if (format === 'html') {
+      return '<h1>' + host + ' agent readiness score: ' + ora.overall + '/100 (' + ora.grade + ')</h1><ul><li>' + lines.join('</li><li>') + '</li></ul>';
+    }
+    return '# ' + host + ' agent readiness score: ' + ora.overall + '/100 (' + ora.grade + ')\n\n' + lines.map((l) => '- ' + l).join('\n');
+  }
+
+  function oraScoreBlockHtml(ora, host) {
+    const color = statusColor(ora.overall);
+    const applicable = ora.layers.filter((l) => l.applicable);
+    const ranked = applicable.slice().sort((a, b) => b.earned / b.weight - a.earned / a.weight);
+    const strongest = ranked[0];
+    const weakest = ranked[ranked.length - 1];
+    const summary =
+      strongest && weakest && strongest.id !== weakest.id
+        ? "This site's " + strongest.label + ' layer is strongly built, and improving ' + weakest.label.toLowerCase() + ' would close its most impactful gap.'
+        : 'This site has a single consistent readiness profile across its applicable layers.';
+    return (
+      '<div class="ora-score-card">' +
+      '<div class="ora-score-badges"><span class="ora-badge ora-badge--verified">VERIFIED</span>' +
+      '<span class="ora-badge" style="color:' + color + ';border-color:' + color + '">' + ora.overall + ' ' + ora.grade + '</span></div>' +
+      '<h2 class="ora-score-heading">' + escapeHtml(host) + ' agent readiness score</h2>' +
+      '<div class="ora-score-main">' +
+      '<span class="ora-score-number" style="color:' + color + '">' + ora.overall + '<small>/100</small></span>' +
+      '<span class="ora-score-grade" style="color:' + color + '">' + ora.grade + '<span>' + ora.descriptor + '</span></span>' +
+      '</div>' +
+      '<p class="ora-score-summary">' + escapeHtml(summary) + '</p>' +
+      '<div class="ora-score-actions">' +
+      '<button type="button" class="btn btn--secondary btn--sm" id="ora-rescan-btn">Rescan</button>' +
+      '<a class="btn btn--gradient btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Fix with AI</a>' +
+      '<button type="button" class="btn btn--secondary btn--sm" id="ora-exec-report-btn">Executive report</button>' +
+      '<button type="button" class="copy-btn" data-copy-kind="md">Copy MD</button>' +
+      '<button type="button" class="copy-btn" data-copy-kind="html">Copy HTML</button>' +
+      '<button type="button" class="copy-btn" data-copy-kind="img">Copy IMG</button>' +
+      '</div></div>'
+    );
+  }
+
+  function oraLayersHtml(ora) {
+    return ora.layers
+      .map((l) => {
+        const pct = l.applicable ? (l.earned / l.weight) * 100 : null;
+        const scoreText = l.applicable ? Math.round(l.earned) + '/' + l.weight : 'N/A';
+        const color = l.applicable ? statusColor(pct) : 'var(--muted)';
+        return (
+          '<div class="ora-layer-tile" id="ora-layer-' + l.id + '">' +
+          '<span class="ora-layer-label">' + escapeHtml(l.label) + '</span>' +
+          '<span class="ora-layer-score" style="color:' + color + '">' + scoreText + '</span>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
+  function oraGoalRowHtml(g) {
+    const num = ORA_GOALS.findIndex((og) => og.id === g.id) + 1;
+    return (
+      '<div class="ora-goal-row">' +
+      '<span class="ora-goal-num">' + num + '</span>' +
+      '<div class="ora-goal-body"><p class="ora-goal-question">' + escapeHtml(g.question) + '</p>' +
+      '<div class="ora-goal-tags">' + g.protocols.map((p) => '<span class="ora-tag">' + escapeHtml(p) + '</span>').join('') + '</div></div>' +
+      '<span class="ora-goal-score metric-number" style="color:' + statusColor(g.pct) + '">' + g.pct + '/100</span>' +
+      '</div>'
+    );
+  }
+
+  function oraGroupHtml(title, goals) {
+    if (!goals.length) return '';
+    return '<div class="ora-group"><h3 class="ora-group-title">' + escapeHtml(title) + '</h3>' + goals.map(oraGoalRowHtml).join('') + '</div>';
+  }
+
+  function renderOraGoalList(mode, ora) {
+    const wrap = $('#ora-goal-list');
+    if (!wrap) return;
+    if (mode === 'layers') {
+      wrap.innerHTML = ORA_LAYERS.map((l) => oraGroupHtml(l.label, ora.goals.filter((g) => g.layer === l.id))).join('');
+    } else if (mode === 'protocols') {
+      const byTag = {};
+      ora.goals.forEach((g) => g.protocols.forEach((p) => (byTag[p] = byTag[p] || []).push(g)));
+      wrap.innerHTML = Object.keys(byTag)
+        .sort()
+        .map((tag) => oraGroupHtml(tag, byTag[tag]))
+        .join('');
+    } else if (mode === 'status') {
+      wrap.innerHTML = [
+        ['high', 'High'],
+        ['medium', 'Medium'],
+        ['low', 'Low'],
+      ]
+        .map(([word, label]) => oraGroupHtml(label, ora.goals.filter((g) => statusWord(g.pct) === word)))
+        .join('');
+    } else {
+      wrap.innerHTML = ora.goals.map(oraGoalRowHtml).join('');
+    }
+  }
+
+  function oraJourneyHtml(host) {
+    const steps = ['home', 'docs', 'pricing', 'about', 'contact', 'search'];
+    return (
+      '<div class="ora-card-head"><h2>Agent journey</h2><span class="ora-journey-meta">ran just now</span></div>' +
+      '<p class="ora-journey-task">"What does ' + escapeHtml(host) + ' do and who is it for? Explain it back to me."</p>' +
+      '<div class="ora-journey-meta-row">Agent-run browsing simulation · ' + steps.length + ' steps · 1 reasoning step · 1 search</div>' +
+      '<div class="ora-journey-steps">' + steps.map((s) => '<span class="ora-journey-step">' + s + '</span>').join('<span class="ora-journey-arrow">→</span>') + '</div>' +
+      '<div class="ora-journey-actions">' +
+      '<a class="btn btn--cta-outline btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Watch the full journey →</a>' +
+      '<a class="btn btn--secondary btn--sm" href="#" id="ora-run-journey-btn">Run your own journey</a>' +
+      '</div>'
+    );
+  }
+
+  function oraLockedHtml(host) {
+    return (
+      '<div class="ora-lock-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>' +
+      '<h3>Layer profile</h3>' +
+      '<p>See how ' + escapeHtml(host) + ' moves: its score over time and its nearest competitors, free with your work email.</p>' +
+      '<a class="btn btn--cta btn--sm" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Unlock</a>'
+    );
+  }
+
+  function oraResearchHtml() {
+    const posts = [
+      { title: 'Making e-commerce sites agent-ready', date: 'Nov 12, 2026' },
+      { title: 'AX is the new AEO', date: 'Oct 08, 2026' },
+      { title: 'Inside the agentic web: how agents book, buy, and browse', date: 'Sep 24, 2026' },
+    ];
+    return (
+      '<h3>Our research</h3><ul class="ora-research-list">' +
+      posts
+        .map((p) => '<li><a href="https://birdeye.com/blog/" target="_blank" rel="noopener">' + escapeHtml(p.title) + '</a><span>' + p.date + '</span></li>')
+        .join('') +
+      '</ul>'
+    );
+  }
+
+  function oraCtaHtml() {
+    return (
+      '<h2>Make your business agent ready.</h2>' +
+      '<p>Birdeye helps you close the gaps agents care about, so they can find, read, and act on your site without friction. No rebuild required.</p>' +
+      '<a class="btn btn--gradient" href="https://birdeye.com/demo/" target="_blank" rel="noopener">Schedule a Demo</a>'
+    );
+  }
+
+  function setupOraGroupBy() {
+    const group = $('#ora-groupby');
+    if (!group) return;
+    group.addEventListener('click', (e) => {
+      const btn = e.target.closest('.segmented-opt');
+      if (!btn || !oraLastResult) return;
+      $$('.segmented-opt', group).forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderOraGoalList(btn.getAttribute('data-group'), oraLastResult);
+    });
+  }
+
+  let oraLastResult = null;
+
+  function renderOraReport(result) {
+    const host = displayHost(result.normalizedUrl);
+    const ora = runOraMock(result);
+    oraLastResult = ora;
+
+    $('#ora-report-title').textContent = host;
+    $('#ora-report-meta').textContent = 'Scanned ' + new Date(result.scannedAt).toLocaleString();
+
+    $('#ora-score-block').innerHTML = oraScoreBlockHtml(ora, host);
+    $('#ora-layers').innerHTML = oraLayersHtml(ora);
+    renderOraGoalList('goals', ora);
+    $('#ora-journey-card').innerHTML = oraJourneyHtml(host);
+    $('#ora-locked-card').innerHTML = oraLockedHtml(host);
+    $('#ora-research-card').innerHTML = oraResearchHtml();
+    $('#ora-cta-card').innerHTML = oraCtaHtml();
+    $('#ora-llms-note').textContent = 'For AI agents: ' + host + '/llms.txt';
+
+    $('#ora-rescan-btn').addEventListener('click', () => {
+      const btn = $('#ora-rescan-btn');
+      btn.disabled = true;
+      btn.textContent = 'Rescanning…';
+      setTimeout(() => renderOraReport(result), 700);
+    });
+    $('#ora-exec-report-btn').addEventListener('click', () => window.print());
+    $$('.copy-btn[data-copy-kind]', $('#ora-score-block')).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const kind = btn.getAttribute('data-copy-kind');
+        const original = btn.textContent;
+        if (kind === 'img') {
+          btn.textContent = 'Not in prototype';
+          setTimeout(() => {
+            btn.textContent = original;
+          }, 1500);
+          return;
+        }
+        navigator.clipboard
+          .writeText(oraSummaryText(ora, host, kind))
+          .then(() => {
+            btn.textContent = 'Copied!';
+            setTimeout(() => {
+              btn.textContent = original;
+            }, 1500);
+          })
+          .catch(() => {});
+      });
+    });
+    $('#ora-run-journey-btn').addEventListener('click', (e) => {
+      e.preventDefault();
+      goToLanding(true);
+      $('#url-input').focus();
+    });
+  }
+
   function renderReport(result) {
     renderOverview(result);
     renderCategorySections(result);
+    renderOraReport(result);
     showReportView();
   }
 
@@ -363,8 +652,8 @@
     goToReport(input.value, true);
   }
 
-  function setupScrollSpy() {
-    const tabs = $$('#report-nav-tabs a');
+  function setupScrollSpy(navId, sectionIds) {
+    const tabs = $$('#' + navId + ' a');
     tabs.forEach((tab) => {
       tab.addEventListener('click', (e) => {
         const id = tab.getAttribute('href').slice(1);
@@ -374,9 +663,7 @@
         target.scrollIntoView({ block: 'start' });
       });
     });
-    const sections = ['section-overview', 'section-find', 'section-read', 'section-act', 'section-trust']
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
     if (!('IntersectionObserver' in window) || !sections.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -400,29 +687,98 @@
     }
   }
 
+  const SUGGESTION_DOMAINS = [
+    'birdeye.com',
+    'birdhouse.io',
+    'stripe.com',
+    'shopify.com',
+    'salesforce.com',
+    'hubspot.com',
+    'notion.so',
+    'airbnb.com',
+    'github.com',
+    'wikipedia.org',
+  ];
+
+  function setupUrlSuggestions() {
+    const input = $('#url-input');
+    const list = $('#url-suggestions');
+    if (!input || !list) return;
+
+    function renderSuggestions(typed) {
+      const matches = SUGGESTION_DOMAINS.filter((d) => d.startsWith(typed)).slice(0, 5);
+      if (!matches.length) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = matches
+        .map(
+          (d) =>
+            '<li><button type="button" class="url-suggestion-item" data-url="' +
+            escapeHtml(d) +
+            '"><strong>' +
+            escapeHtml(d.slice(0, typed.length)) +
+            '</strong>' +
+            escapeHtml(d.slice(typed.length)) +
+            '</button></li>'
+        )
+        .join('');
+      list.hidden = false;
+    }
+
+    input.addEventListener('input', () => {
+      const typed = input.value.trim().toLowerCase();
+      if (!typed) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      renderSuggestions(typed);
+    });
+    input.addEventListener('focus', () => {
+      const typed = input.value.trim().toLowerCase();
+      if (typed) renderSuggestions(typed);
+    });
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        list.hidden = true;
+      }, 120);
+    });
+    list.addEventListener('mousedown', (e) => {
+      const btn = e.target.closest('.url-suggestion-item');
+      if (!btn) return;
+      e.preventDefault();
+      input.value = btn.getAttribute('data-url');
+      list.hidden = true;
+      list.innerHTML = '';
+      input.focus();
+    });
+  }
+
+  function applyStyle(style) {
+    $$('.segmented-opt[data-style]').forEach((b) => {
+      const active = b.getAttribute('data-style') === style;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    $('#style-ai-search-report').hidden = style !== 'ai-search';
+    $('#style-ora-ai-report').hidden = style !== 'ora-ai';
+    $('#report-nav-tabs-ai-search').hidden = style !== 'ai-search';
+    $('#report-nav-tabs-ora-ai').hidden = style !== 'ora-ai';
+  }
+
   function setupStyleSwitch() {
-    $$('.segmented-opt').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const style = btn.getAttribute('data-style');
-        $$('.segmented-opt').forEach((b) => {
-          const active = b.getAttribute('data-style') === style;
-          b.classList.toggle('is-active', active);
-          b.setAttribute('aria-pressed', active ? 'true' : 'false');
-        });
-      });
+    $$('.segmented-opt[data-style]').forEach((btn) => {
+      btn.addEventListener('click', () => applyStyle(btn.getAttribute('data-style')));
     });
   }
 
   function init() {
     renderScoreModel();
     setupStyleSwitch();
+    setupUrlSuggestions();
     $('#scan-form').addEventListener('submit', handleSubmit);
-    $$('.chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        $('#url-input').value = chip.getAttribute('data-url');
-        $('#scan-form').requestSubmit();
-      });
-    });
     $('#back-to-landing').addEventListener('click', (e) => {
       e.preventDefault();
       history.back();
@@ -433,7 +789,15 @@
       $('#url-input').focus();
     });
     $('#download-report-btn').addEventListener('click', () => window.print());
-    setupScrollSpy();
+    setupScrollSpy('report-nav-tabs-ai-search', ['section-overview', 'section-find', 'section-read', 'section-act', 'section-trust']);
+    setupScrollSpy('report-nav-tabs-ora-ai', [
+      'section-ora-overview',
+      'ora-layer-discovery',
+      'ora-layer-access',
+      'ora-layer-usability',
+      'ora-layer-payments',
+    ]);
+    setupOraGroupBy();
     window.addEventListener('popstate', syncFromHash);
     syncFromHash();
   }
