@@ -794,7 +794,7 @@
   }
 
   let oraLastResult = null;
-  let currentStyle = 'ora-ai';
+  let currentStyle = 'ora-2';
 
   function renderOraReport(result) {
     const host = displayHost(result.normalizedUrl);
@@ -1000,7 +1000,7 @@
   }
 
   function init() {
-    applyStyle('ora-ai');
+    applyStyle('ora-2');
     setupStyleSwitch();
     setupUrlSuggestions();
     $('#scan-form').addEventListener('submit', handleSubmit);
