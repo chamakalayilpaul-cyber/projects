@@ -400,8 +400,22 @@
     }
   }
 
+  function setupStyleSwitch() {
+    $$('.segmented-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const style = btn.getAttribute('data-style');
+        $$('.segmented-opt').forEach((b) => {
+          const active = b.getAttribute('data-style') === style;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+      });
+    });
+  }
+
   function init() {
     renderScoreModel();
+    setupStyleSwitch();
     $('#scan-form').addEventListener('submit', handleSubmit);
     $$('.chip').forEach((chip) => {
       chip.addEventListener('click', () => {
