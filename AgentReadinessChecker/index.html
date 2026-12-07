@@ -103,8 +103,8 @@
   <div id="view-landing">
     <section class="hero">
       <div class="container">
-        <h1>Invisible to AI agents means invisible to their users</h1>
-        <p class="sub">Get a free score on whether AI agents can find, read, act on, and trust your site, plus exactly what to fix.</p>
+        <h1>Your next customer might not be human. Is your business ready?</h1>
+        <p class="sub">If AI agents can't find you, understand you, or act on your behalf, you're missing the next wave of customers.</p>
 
         <form class="scan-form" id="scan-form" novalidate>
           <label for="url-input" class="sr-only">Website URL</label>
@@ -121,7 +121,7 @@
           <p class="field-error" id="field-error" role="alert" hidden></p>
         </form>
 
-        <p class="privacy-note">We don't store the pages we scan, only the URL and score, briefly, to prevent abuse.</p>
+        <p class="privacy-note">See how AI agents experience your website and locations. Get your free Agent Readiness Score and discover what needs improvement.</p>
       </div>
     </section>
 
@@ -136,53 +136,69 @@
 
     <section class="section" id="about">
       <div class="container">
-        <h2>What is agent readiness?</h2>
-        <p class="lead">
-          AI agents, such as search crawlers, chatbots browsing on a user's behalf, and autonomous shopping or research
-          agents, are starting to visit sites the way people used to: following links, reading pages, and
-          filling out forms. Most of today's web wasn't built with them in mind. Agent readiness is a measure
-          of how well your site holds up when the visitor isn't a person at a browser, but a program with a
-          task to finish.
-        </p>
-      </div>
-    </section>
+        <div class="landing-card">
+          <h2>What is agent readiness?</h2>
+          <p class="lead lead--full">
+            AI agents, such as search crawlers, chatbots browsing on a user's behalf, and autonomous shopping or research
+            agents, are starting to visit sites the way people used to: following links, reading pages, and
+            filling out forms. Most of today's web wasn't built with them in mind. Agent readiness is a measure
+            of how well your site holds up when the visitor isn't a person at a browser, but a program with a
+            task to finish.
+          </p>
 
-    <section class="section section--alt" id="how-we-score">
-      <div class="container">
-        <h2>How we score</h2>
-        <p class="lead">Every check falls into one of four categories, weighted by how much it actually affects an agent's ability to use your site.</p>
-        <div class="score-model-grid" id="score-model-grid"></div>
+          <div class="landing-card-divider" id="how-we-score" aria-hidden="true"></div>
+
+          <h2>How we score</h2>
+          <p class="lead">Every check falls into one of four categories, weighted by how much it actually affects an agent's ability to use your site.</p>
+          <div class="weight-bar" role="img" id="weight-bar"></div>
+          <div class="weight-legend" aria-hidden="true" id="weight-legend"></div>
+          <div class="score-model-grid" id="score-model-grid"></div>
+        </div>
       </div>
     </section>
 
     <section class="section" id="faq">
       <div class="container">
+        <div class="landing-card">
         <h2>Frequently asked questions</h2>
         <div class="faq-list">
           <details class="faq-item">
-            <summary>What does "agent readiness" mean?<span class="plus" aria-hidden="true">+</span></summary>
-            <div class="body">It's whether an AI agent, such as a crawler, a chatbot browsing on a user's behalf, or an autonomous shopping or research agent, can find your site, read its content without running JavaScript, and in some cases take an action on it, like filling out a form or calling an API.</div>
+            <summary>What is an AI Agent Readiness Score?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">It measures how effectively AI agents can discover, understand, access, and interact with your website and business information.</div>
           </details>
           <details class="faq-item">
-            <summary>How is the score calculated?<span class="plus" aria-hidden="true">+</span></summary>
+            <summary>How is the score calculated?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
             <div class="body" id="faq-score-calc-answer">We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don't apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you.</div>
           </details>
           <details class="faq-item">
-            <summary>Is this the same as SEO?<span class="plus" aria-hidden="true">+</span></summary>
+            <summary>Is this the same as AEO?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
             <div class="body">They overlap, but agent readiness goes further: it also looks at whether agents can act on your site through things like WebMCP, OpenAPI specs, and machine-operable forms, not just whether your content gets indexed.</div>
           </details>
           <details class="faq-item">
-            <summary>Do you store the pages you scan?<span class="plus" aria-hidden="true">+</span></summary>
-            <div class="body">No. We don't store or log page content. In a production version we'd only keep the URL, the score, and a timestamp, and only if that's needed for analytics.</div>
+            <summary>Why does agent readiness matter for multi-location businesses?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">For multi-location businesses, agent readiness goes beyond the corporate website. AI agents need to understand individual locations, their services, operating hours, contact information, reviews, and other details that influence customer decisions. Inconsistent or incomplete information across your digital presence can make it harder for agents to confidently recommend the right location. Agent readiness helps you identify these gaps and build a stronger digital foundation for AI-driven discovery and customer interactions.</div>
           </details>
           <details class="faq-item">
-            <summary>Why did a check come back as "not applicable"?<span class="plus" aria-hidden="true">+</span></summary>
-            <div class="body">Some checks, like commerce and booking signals, only make sense for certain kinds of sites. When a check doesn't apply to yours, we leave it out of the score instead of marking it as a failure.</div>
+            <summary>Does a high score guarantee that ChatGPT or other AI agents will recommend my business?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">No. Agent readiness measures the technical and informational foundations that support agent interactions. Recommendations also depend on user intent, relevance, reputation, and other factors.</div>
           </details>
           <details class="faq-item">
-            <summary>Is this free tool the same as the AI Visibility Checker?<span class="plus" aria-hidden="true">+</span></summary>
-            <div class="body">No, the AI Visibility Checker scores how often and how favorably AI answer engines mention your brand. This tool scores whether your site's own technical setup lets agents find, read, and act on it in the first place.</div>
+            <summary>Will Birdeye automatically fix the issues identified?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">The assessment identifies issues and provides recommendations to help you understand what needs improvement. Some improvements may require updates to your website, technical infrastructure, or business information systems.</div>
           </details>
+          <details class="faq-item">
+            <summary>Is this free to use?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">Yes. Enter a URL and get your full score, layer breakdown, and fix list at no cost. There's no sign-up, no account, and no limit on how many sites you can check.</div>
+          </details>
+          <details class="faq-item">
+            <summary>Who should use this?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">Anyone responsible for a site's technical setup or its visibility to AI, marketing teams, developers, and agencies, especially if you run ecommerce, local, or service-based locations where agents are starting to book, buy, or compare on a customer's behalf.</div>
+          </details>
+          <details class="faq-item">
+            <summary>What happens after I get my score?<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></summary>
+            <div class="body">You get a full breakdown by layer, a checklist of every check with pass/warn/fail status and evidence, and the top 3 fixes ranked by impact, with copy-paste-ready fix text for each one. You can print or save the report to share with your team.</div>
+          </details>
+        </div>
         </div>
       </div>
     </section>
@@ -193,6 +209,7 @@
       <div class="report-top-wash">
       <section class="report-header">
         <div class="container">
+          <img class="report-favicon" id="report-favicon" src="" alt="" aria-hidden="true" />
           <h2 id="report-title">–</h2>
           <p id="report-meta"></p>
         </div>
@@ -222,15 +239,16 @@
           </div>
         </div>
       </section>
-      </div>
 
       <div id="category-sections"></div>
+      </div>
     </div>
 
     <div id="style-ora-ai-report">
       <div class="report-top-wash">
       <section class="report-header">
         <div class="container">
+          <img class="report-favicon" id="ora-report-favicon" src="" alt="" aria-hidden="true" />
           <h2 id="ora-report-title">–</h2>
           <p id="ora-report-meta"></p>
         </div>
@@ -243,16 +261,13 @@
           <div class="ora-goals-card">
             <div class="ora-goals-head">
               <h2>Readiness checklist</h2>
-              <div class="ora-groupby-control">
-                <span class="ora-groupby-label">Group by</span>
-                <div class="segmented" id="ora-groupby">
-                  <button type="button" class="segmented-opt is-active" data-group="layers">Layers</button>
-                  <button type="button" class="segmented-opt" data-group="protocols">Protocols</button>
-                </div>
-              </div>
             </div>
             <div id="ora-goal-list"></div>
           </div>
+
+          <div class="ora-journey-card" id="ora-journey-card"></div>
+
+          <div class="ora-feedback-card" id="ora-feedback-card"></div>
 
           <div class="ora-research-card" id="ora-research-card"></div>
         </div>

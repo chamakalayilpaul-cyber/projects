@@ -9,7 +9,7 @@
 
   const ICONS = {
     pass: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3 3 7-7"/></svg>',
-    warn: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 2l7 12H1L8 2z"/><path d="M8 6.5v3.2M8 12h.01"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>',
     fail: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
     info: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M8 7.3v3.4M8 5h.01"/></svg>',
   };
@@ -33,6 +33,25 @@
     return url.replace(/^https?:\/\//i, '');
   }
 
+  const FAVICON_TIER_COLOR = { low: '#e0383e', medium: '#e79a1a', high: '#1a9e5c' };
+
+  function faviconDataUri(letter, color) {
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">' +
+      '<rect width="24" height="24" rx="6" fill="' + color + '"/>' +
+      '<text x="12" y="17" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  function faviconSrcFor(url, host) {
+    if (/birdeye\.com/i.test(url)) return 'assets/birdeye-logo.svg';
+    const tier = window.AgentReadinessScanner.scoreCaseFor(url);
+    const color = FAVICON_TIER_COLOR[tier] || '#8b5cf6';
+    const letter = (host || '?').replace(/^www\./i, '').charAt(0).toUpperCase();
+    return faviconDataUri(letter, color);
+  }
+
   function statusColor(pct) {
     const word = statusWord(pct);
     return word === 'high' ? 'var(--green)' : word === 'medium' ? 'var(--amber)' : 'var(--red)';
@@ -40,17 +59,17 @@
 
   // ── static "how we score" section, built once from config ──
   const SCORE_MODEL_ORA = [
-    { label: 'Discovery', weight: 20, blurb: 'Can an agent find and trust you before it ever reads a page?' },
-    { label: 'Access', weight: 30, blurb: 'Can an agent understand, integrate with, and authenticate to your systems?' },
-    { label: 'Usability', weight: 40, blurb: 'Can an agent use you reliably, and act for a user once it’s in?' },
-    { label: 'Commerce', weight: 10, blurb: 'Can an agent complete a transaction with you, not just browse?' },
+    { label: 'Discoverability', weight: 20, blurb: 'Can AI agents find your business and its locations?' },
+    { label: 'Understanding', weight: 30, blurb: 'Can agents accurately understand your business, services, and information?' },
+    { label: 'Accessibility & Trust', weight: 40, blurb: 'Can agents access reliable, consistent information without barriers?' },
+    { label: 'Actionability', weight: 10, blurb: 'Can agents help customers complete meaningful tasks?' },
   ];
 
   const FAQ_SCORE_CALC = {
     'ai-search':
       'We check four areas: Find (25 points), Read (30 points), Act (30 points), and Trust (15 points), and add up the points you earn in each. Checks that don’t apply to your site, like commerce signals on a non-commerce site, are excluded from the total rather than counted against you.',
     'ora-ai':
-      'We check four layers: Discovery (20 points), Access (30 points), Usability (40 points), and Commerce (10 points), and add up the points you earn in each. Layers that don’t apply to your site, like commerce on a non-commerce site, are excluded from the total rather than counted against you.',
+      'We check four layers: Discoverability (20 points), Understanding (30 points), Accessibility & Trust (40 points), and Actionability (10 points), and add up the points you earn in each. Layers that don’t apply to your site, like commerce on a non-commerce site, are excluded from the total rather than counted against you.',
   };
 
   function renderScoreModel(style) {
@@ -65,6 +84,22 @@
     const el = $('#faq-score-calc-answer');
     const key = style === 'ai-search' ? 'ai-search' : 'ora-ai';
     if (el) el.textContent = FAQ_SCORE_CALC[key];
+  }
+
+  const WEIGHT_BAR_COLORS = ['var(--radar-find)', 'var(--radar-read)', 'var(--radar-act)', 'var(--radar-trust)'];
+
+  function renderWeightBar(style) {
+    const bar = $('#weight-bar');
+    const legend = $('#weight-legend');
+    if (!bar || !legend) return;
+    const items = style === 'ai-search' ? CFG.categories : SCORE_MODEL_ORA;
+    bar.setAttribute('aria-label', items.map((item) => item.label + ' ' + item.weight + ' points').join(', '));
+    bar.innerHTML = items
+      .map((item, i) => '<span class="weight-seg" style="width:' + item.weight + '%;background:' + WEIGHT_BAR_COLORS[i] + '"></span>')
+      .join('');
+    legend.innerHTML = items
+      .map((item, i) => '<span><i style="background:' + WEIGHT_BAR_COLORS[i] + '"></i>' + escapeHtml(item.label) + ' · ' + item.weight + '</span>')
+      .join('');
   }
 
   // ── ring component (shared by overview grid + per-category deep-dive) ──
@@ -280,7 +315,9 @@
   }
 
   function renderOverview(result) {
-    $('#report-title').textContent = displayHost(result.normalizedUrl);
+    const host = displayHost(result.normalizedUrl);
+    $('#report-favicon').src = faviconSrcFor(result.normalizedUrl, host);
+    $('#report-title').textContent = host;
     $('#report-meta').textContent = 'Scanned ' + new Date(result.scannedAt).toLocaleString();
 
     $('#score-hero').innerHTML = scoreHeroHtml(result.score);
@@ -369,22 +406,77 @@
   // agent-readiness report (layers + goal checklist + grouping), built from the
   // same scan result so both styles describe the same site consistently. ──
   const ORA_LAYERS = [
-    { id: 'discovery', label: 'Discovery', weight: 20 },
-    { id: 'access', label: 'Access', weight: 30 },
-    { id: 'usability', label: 'Usability', weight: 40 },
-    { id: 'payments', label: 'Commerce', weight: 10, commerce: true },
+    { id: 'discovery', label: 'Discoverability', weight: 20 },
+    { id: 'access', label: 'Understanding', weight: 30 },
+    { id: 'usability', label: 'Accessibility & Trust', weight: 40 },
+    { id: 'payments', label: 'Actionability', weight: 10, commerce: true },
   ];
+  const ORA_LAYER_COLOR = { discovery: 'var(--radar-find)', access: 'var(--radar-read)', usability: 'var(--radar-act)', payments: 'var(--radar-trust)' };
+  const ORA_LAYER_COLOR_BG = { discovery: 'var(--radar-find-bg)', access: 'var(--radar-read-bg)', usability: 'var(--radar-act-bg)', payments: 'var(--radar-trust-bg)' };
+  const ORA_LAYER_DESC = {
+    discovery: 'Whether AI agents and search surfaces can find you — brand presence, developer-resource discoverability, crawl policy, and listings in agent-facing registries.',
+    access: 'Whether an agent can understand who you are and what you offer, and can integrate and authenticate with you.',
+    usability: 'Whether agents can reliably use your site and services in production, with real user-facing actions and accessible, well-built interfaces.',
+    payments: 'Whether an agent can complete a real transaction on your behalf — machine-readable pricing and support for an agent payment protocol.',
+  };
+
+  function infoTipHtml(text, eyebrow) {
+    return (
+      '<span class="info-tip">' +
+      '<button type="button" class="info-tip-trigger" aria-label="What does this measure?">?</button>' +
+      '<span class="info-tip-bubble" role="tooltip">' +
+      (eyebrow ? '<span class="info-tip-eyebrow">' + escapeHtml(eyebrow) + '</span>' : '') +
+      escapeHtml(text) +
+      '</span>' +
+      '</span>'
+    );
+  }
+
+  function setupInfoTips() {
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('.info-tip-trigger');
+      if (trigger) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      $$('.info-tip.is-open').forEach((tip) => {
+        if (!trigger || tip !== trigger.closest('.info-tip')) tip.classList.remove('is-open');
+      });
+      if (trigger) trigger.closest('.info-tip').classList.toggle('is-open');
+    });
+  }
 
   const ORA_GOALS = [
     {
       id: 'discover-trust',
       layer: 'discovery',
       question: 'Can an agent discover and trust you?',
+      what: 'Checks whether a sitemap and robots.txt are published and linked together, so agents can discover every page on your site without guessing at its structure.',
       protocols: ['ROBOTS', 'SITEMAP', 'DISCOVERY'],
+      subChecks: [
+        {
+          label: 'Sitemap exists',
+          tag: 'Required',
+          weight: 1,
+          finding: { high: 'Valid sitemap.xml found and reachable.', medium: 'Sitemap found, but missing some pages.', low: 'No sitemap.xml found at any common path.' },
+        },
+        {
+          label: 'Linked from robots.txt',
+          tag: 'Required',
+          weight: 1,
+          finding: { high: 'robots.txt references the sitemap directly.', medium: 'Sitemap found, but not linked from robots.txt.', low: 'robots.txt doesn’t reference a sitemap.' },
+        },
+        {
+          label: 'Crawl access open',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Key pages are open to crawling with no blocking rules.', medium: 'Most pages are crawlable, with a few blocked paths.', low: 'robots.txt blocks crawling of key sections.' },
+        },
+      ],
       evidence: {
-        high: 'robots.txt and sitemap.xml are both present and reachable, so agents can discover every page without guessing at your structure.',
-        medium: 'A sitemap exists, but it isn’t referenced from robots.txt, so some agents may never find it.',
-        low: 'No sitemap was found and several paths return crawl-blocking headers, so agents struggle to discover this site at all.',
+        high: 'robots.txt and sitemap.xml are both present and reachable, so agents can discover every page without guessing at your structure. This gives crawling and research agents a complete, reliable map of your site from the first visit.',
+        medium: 'A sitemap exists, but it isn’t referenced from robots.txt, so some agents may never find it. Agents that check robots.txt first for a sitemap link fall back to blind crawling, missing pages the sitemap would have surfaced immediately.',
+        low: 'No sitemap was found and several paths return crawl-blocking headers, so agents struggle to discover this site at all. Without a map or open access, most of your content is effectively invisible to agents browsing or researching on a customer’s behalf.',
       },
       fix: {
         medium: 'Add "Sitemap: https://yourdomain.com/sitemap.xml" to robots.txt.',
@@ -395,11 +487,32 @@
       id: 'welcome-agents',
       layer: 'discovery',
       question: 'Do you welcome agents?',
+      what: 'Checks robots.txt for explicit rules naming major AI agent user-agents, so crawler access isn’t left to silent default behavior.',
       protocols: ['ROBOTS', 'CRAWL', 'BOT AUTH'],
+      subChecks: [
+        {
+          label: 'GPTBot allowed',
+          tag: 'Required',
+          weight: 1,
+          finding: { high: 'robots.txt explicitly allows GPTBot.', medium: 'GPTBot isn’t named, but isn’t blocked either.', low: 'robots.txt explicitly disallows GPTBot.' },
+        },
+        {
+          label: 'ClaudeBot allowed',
+          tag: 'Required',
+          weight: 1,
+          finding: { high: 'robots.txt explicitly allows ClaudeBot.', medium: 'ClaudeBot isn’t named, but isn’t blocked either.', low: 'robots.txt explicitly disallows ClaudeBot.' },
+        },
+        {
+          label: 'PerplexityBot allowed',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'robots.txt explicitly allows PerplexityBot.', medium: 'PerplexityBot isn’t named, but isn’t blocked either.', low: 'robots.txt explicitly disallows PerplexityBot.' },
+        },
+      ],
       evidence: {
-        high: 'robots.txt explicitly allows major AI agent user-agents (GPTBot, ClaudeBot, PerplexityBot).',
-        medium: 'robots.txt is permissive by default but doesn’t explicitly name agent user-agents, so behavior isn’t guaranteed.',
-        low: 'robots.txt disallows several known AI agent user-agents outright.',
+        high: 'robots.txt explicitly allows major AI agent user-agents (GPTBot, ClaudeBot, PerplexityBot). Naming them directly removes any ambiguity, so agent crawlers don’t have to guess whether they’re welcome before indexing your content.',
+        medium: 'robots.txt is permissive by default but doesn’t explicitly name agent user-agents, so behavior isn’t guaranteed. Some agent crawlers treat an unnamed user-agent conservatively and skip the site rather than risk crawling somewhere they weren’t invited.',
+        low: 'robots.txt disallows several known AI agent user-agents outright. Those agents respect the block and skip the site entirely, which also keeps it out of any AI answer that cites crawled sources.',
       },
       fix: {
         medium: 'Add explicit "User-agent: GPTBot / ClaudeBot / PerplexityBot" allow rules.',
@@ -410,11 +523,32 @@
       id: 'understand-you',
       layer: 'access',
       question: 'Does an agent understand who you are and what you do?',
+      what: 'Checks whether structured data (JSON-LD) and an llms.txt file describe the business in a form agents can parse directly, instead of only being able to infer it from rendered text.',
       protocols: ['HTML', 'JSON-LD', 'LLMS.TXT', 'DOCS'],
+      subChecks: [
+        {
+          label: 'Organization JSON-LD',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Valid Organization JSON-LD found in the page head.', medium: 'JSON-LD present, but missing key fields.', low: 'No JSON-LD structured data was found.' },
+        },
+        {
+          label: 'llms.txt published',
+          tag: 'Recommended',
+          weight: 2,
+          finding: { high: 'A current llms.txt summarizes the site for agents.', medium: 'An llms.txt exists but looks outdated.', low: 'No llms.txt was found at the root.' },
+        },
+        {
+          label: 'Business details current',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Listed hours, services, and contact details match the live site.', medium: 'Some listed details are slightly out of date.', low: 'Listed details don’t match what’s on the live site.' },
+        },
+      ],
       evidence: {
-        high: 'Structured data (JSON-LD) and an llms.txt file both describe who you are in agent-readable form.',
-        medium: 'Structured data is present, but there’s no llms.txt summarizing the site for agents.',
-        low: 'No structured data or llms.txt was found, so agents have to infer the business from rendered text alone.',
+        high: 'Structured data (JSON-LD) and an llms.txt file both describe who you are in agent-readable form. Agents can pull your business details directly from markup instead of parsing visual layout, so the summary they give a user stays accurate and current.',
+        medium: 'Structured data is present, but there’s no llms.txt summarizing the site for agents. Agents can still extract basic facts from JSON-LD, but without a plain-language summary they may miss context that only lives in rendered copy.',
+        low: 'No structured data or llms.txt was found, so agents have to infer the business from rendered text alone. That inference is unreliable and raises the odds an agent misrepresents or skips your business when summarizing options for a user.',
       },
       fix: {
         medium: 'Publish an llms.txt at the root with a short, plain-language description of the business.',
@@ -425,11 +559,32 @@
       id: 'integrate',
       layer: 'access',
       question: 'Can an agent integrate with you?',
+      what: 'Checks whether a documented API, SDK, or MCP server exists at a discoverable, linked path, so an agent — or its developer — can start integrating without reverse-engineering the site.',
       protocols: ['DOCS', 'API', 'MCP', 'SDK'],
+      subChecks: [
+        {
+          label: 'API documentation published',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Public API docs are published and reachable.', medium: 'API docs exist but are incomplete.', low: 'No public API documentation was found.' },
+        },
+        {
+          label: 'MCP server discoverable',
+          tag: 'Recommended',
+          weight: 2,
+          finding: { high: 'An MCP server manifest is published at a standard path.', medium: 'An MCP server exists but isn’t at a standard path.', low: 'No MCP server manifest was found.' },
+        },
+        {
+          label: 'Linked from homepage/footer',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Developer docs are linked from the homepage or footer.', medium: 'Docs exist, but are only reachable by direct link.', low: 'Docs aren’t linked from anywhere agents would look.' },
+        },
+      ],
       evidence: {
-        high: 'A documented API and/or MCP server is published with clear, discoverable endpoints.',
-        medium: 'API docs exist but aren’t linked from the homepage or discoverable via a standard path.',
-        low: 'No public API, SDK, or MCP server was found.',
+        high: 'A documented API and/or MCP server is published with clear, discoverable endpoints. A developer, or an agent acting on one’s behalf, can start building against your service without reverse-engineering requests from the website.',
+        medium: 'API docs exist but aren’t linked from the homepage or discoverable via a standard path. Anyone who already has the link can use them, but agents exploring your site cold have no path to find them.',
+        low: 'No public API, SDK, or MCP server was found. Without a documented integration surface, agents have no way to act on your behalf beyond reading your public pages.',
       },
       fix: {
         medium: 'Link the API docs from the footer and add a reference under /.well-known/.',
@@ -440,11 +595,32 @@
       id: 'well-built',
       layer: 'access',
       question: 'Is your integration well-built?',
+      what: 'Checks whether the API/MCP surface returns consistent, well-formed responses with standard status codes and machine-readable error codes, since a brittle integration breaks agent workflows silently.',
       protocols: ['API', 'MCP'],
+      subChecks: [
+        {
+          label: 'Consistent response shape',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Every endpoint checked returned a consistent JSON shape.', medium: 'Most endpoints are consistent; a few deviate.', low: 'Endpoints returned inconsistent or malformed shapes.' },
+        },
+        {
+          label: 'Standard status codes',
+          tag: 'Required',
+          weight: 1,
+          finding: { high: 'Standard HTTP status codes are used throughout.', medium: 'Status codes are mostly standard, with some exceptions.', low: 'Non-standard or misleading status codes were returned.' },
+        },
+        {
+          label: 'Machine-readable errors',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Errors include a stable, machine-readable code.', medium: 'Some errors include a code; others don’t.', low: 'Errors returned no machine-readable code.' },
+        },
+      ],
       evidence: {
-        high: 'The API returns consistent JSON, uses standard HTTP status codes, and errors include a machine-readable code.',
-        medium: 'The API mostly works, but some endpoints return inconsistent shapes or undocumented errors.',
-        low: 'The API/MCP surface returned malformed responses or undocumented error formats during the scan.',
+        high: 'The API returns consistent JSON, uses standard HTTP status codes, and errors include a machine-readable code. Agent workflows built against this endpoint can handle failures predictably instead of guessing at what went wrong.',
+        medium: 'The API mostly works, but some endpoints return inconsistent shapes or undocumented errors. Agent integrations built against the documented behavior occasionally break on the endpoints that deviate from it.',
+        low: 'The API/MCP surface returned malformed responses or undocumented error formats during the scan. An agent calling this endpoint has no reliable way to tell a real failure from a formatting quirk, so it’s likely to fail the task silently.',
       },
       fix: {
         medium: 'Standardize error responses to a single JSON shape with a "code" field.',
@@ -455,11 +631,32 @@
       id: 'authenticate',
       layer: 'access',
       question: 'Can an agent authenticate to you?',
+      what: 'Checks whether agents have a self-serve way to authenticate — OAuth or issuable API keys — rather than requiring a manual, human-only sign-up step first.',
       protocols: ['OAUTH', 'SDK', 'AUTH.MD'],
+      subChecks: [
+        {
+          label: 'OAuth 2.0 flow',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'A documented OAuth 2.0 flow is available.', medium: 'OAuth exists but the token flow isn’t documented.', low: 'No OAuth flow was found.' },
+        },
+        {
+          label: 'Self-serve API keys',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'API keys can be issued without manual approval.', medium: 'API keys require a short manual approval step.', low: 'API keys require a fully manual, human-only process.' },
+        },
+        {
+          label: 'Token docs published',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Token request and refresh steps are documented.', medium: 'Token steps are only partially documented.', low: 'No documentation covers the token flow.' },
+        },
+      ],
       evidence: {
-        high: 'OAuth 2.0 with a documented token flow is available for agent clients.',
-        medium: 'Authentication exists, but it requires a manual, human-only sign-up step first.',
-        low: 'No agent-friendly authentication flow (OAuth, API keys) was found.',
+        high: 'OAuth 2.0 with a documented token flow is available for agent clients. Agents can obtain and refresh credentials programmatically, with no human needed once the flow is set up.',
+        medium: 'Authentication exists, but it requires a manual, human-only sign-up step first. An agent can’t complete that step itself, so a person still has to get credentials before any automated access is possible.',
+        low: 'No agent-friendly authentication flow (OAuth, API keys) was found. Without one, there’s no supported way for an agent to access anything beyond your public pages.',
       },
       fix: {
         medium: 'Offer a self-serve API key flow alongside the manual sign-up.',
@@ -470,11 +667,32 @@
       id: 'reliable-prod',
       layer: 'usability',
       question: 'Can an agent use you reliably in production?',
+      what: 'Checks whether the site holds up under repeated automated requests — stable uptime and response times, with rate limits that are documented rather than silently enforced.',
       protocols: ['API', 'MCP', 'OPS'],
+      subChecks: [
+        {
+          label: 'Stable response times',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Response times were stable across every repeated check.', medium: 'Response times were mostly stable, with occasional spikes.', low: 'Response times were inconsistent or frequently timed out.' },
+        },
+        {
+          label: 'Documented rate limits',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Rate limits are documented with clear thresholds.', medium: 'A rate limit exists but its threshold isn’t documented.', low: 'No rate-limit documentation was found.' },
+        },
+        {
+          label: 'Retry-After on 429s',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: '429 responses include a Retry-After header.', medium: '429 responses were returned without a Retry-After header.', low: 'Requests failed outright instead of returning a 429.' },
+        },
+      ],
       evidence: {
-        high: 'Uptime and response times were stable across repeated checks, with no undocumented rate-limit surprises.',
-        medium: 'Mostly stable, but a tight, undocumented rate limit was hit during repeated calls.',
-        low: 'Repeated requests returned timeouts or 5xx errors during the scan.',
+        high: 'Uptime and response times were stable across repeated checks, with no undocumented rate-limit surprises. Agent workflows that depend on this endpoint can run repeatedly without unexpected failures.',
+        medium: 'Mostly stable, but a tight, undocumented rate limit was hit during repeated calls. Agents making several calls in quick succession, a common pattern for multi-step tasks, risk getting throttled without warning.',
+        low: 'Repeated requests returned timeouts or 5xx errors during the scan. An agent attempting any multi-step task against this site today should expect it to fail partway through.',
       },
       fix: {
         medium: 'Document rate limits and return a Retry-After header on 429s.',
@@ -485,11 +703,32 @@
       id: 'user-act',
       layer: 'usability',
       question: 'Can a user act through an agent?',
+      what: 'Checks whether a user can complete a real task — booking, purchase, support — end-to-end through an agent, rather than being redirected back to a browser at the final step.',
       protocols: ['APPS'],
+      subChecks: [
+        {
+          label: 'Checkout completable via API',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Checkout can be completed entirely through the API.', medium: 'Checkout starts via API but finishes in a browser.', low: 'Checkout isn’t exposed through the API at all.' },
+        },
+        {
+          label: 'Booking completable via API',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Booking can be completed entirely through the API.', medium: 'Booking starts via API but finishes in a browser.', low: 'Booking isn’t exposed through the API at all.' },
+        },
+        {
+          label: 'Support requests via API',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Support requests can be filed entirely through the API.', medium: 'Support requests partially work through the API.', low: 'Support requests aren’t exposed through the API.' },
+        },
+      ],
       evidence: {
-        high: 'Key actions (booking, purchase, support) can be completed end-to-end through the API or MCP tools.',
-        medium: 'Some actions are exposed, but checkout or booking still requires a human to finish in a browser.',
-        low: 'No actions are exposed beyond reading content, so a user can’t complete a task through an agent.',
+        high: 'Key actions (booking, purchase, support) can be completed end-to-end through the API or MCP tools. A user can hand the whole task to an agent and expect it to finish, not just gather information.',
+        medium: 'Some actions are exposed, but checkout or booking still requires a human to finish in a browser. An agent can get a user most of the way there, then has to hand control back for the final step.',
+        low: 'No actions are exposed beyond reading content, so a user can’t complete a task through an agent. Agents can describe what’s available but can’t actually get anything done on a user’s behalf here.',
       },
       fix: {
         medium: 'Expose the final checkout/booking step as a callable tool or API, not just a redirect.',
@@ -500,11 +739,32 @@
       id: 'operate-site',
       layer: 'usability',
       question: 'Can an agent operate your website directly?',
+      what: 'Checks whether key pages are usable without a full browser — server-rendered content, a markdown alternative, or a WebMCP manifest — so lightweight agents aren’t blocked by client-side rendering.',
       protocols: ['WEBMCP', 'MARKDOWN', 'A11Y'],
+      subChecks: [
+        {
+          label: 'WebMCP manifest present',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'A WebMCP manifest is published for key pages.', medium: 'A WebMCP manifest exists but covers few pages.', low: 'No WebMCP manifest was found.' },
+        },
+        {
+          label: 'Markdown-equivalent views',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Key pages have a markdown-equivalent view.', medium: 'Some pages have a markdown-equivalent view.', low: 'No markdown-equivalent view was found.' },
+        },
+        {
+          label: 'Server-rendered key pages',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'Key pages are server-rendered and usable without JS.', medium: 'Some key pages require JavaScript to render.', low: 'Key pages are blank without JavaScript enabled.' },
+        },
+      ],
       evidence: {
-        high: 'A WebMCP or markdown-equivalent view of key pages lets agents operate the site without a full browser.',
-        medium: 'Pages render fine but require JavaScript, so lightweight agents need a full browser to operate them.',
-        low: 'Core content and controls only exist after client-side rendering, blocking non-browser agents entirely.',
+        high: 'A WebMCP or markdown-equivalent view of key pages lets agents operate the site without a full browser. Lightweight agents that can’t render JavaScript can still read and act on the content directly.',
+        medium: 'Pages render fine but require JavaScript, so lightweight agents need a full browser to operate them. Any agent without a full rendering engine sees an empty or partial page here.',
+        low: 'Core content and controls only exist after client-side rendering, blocking non-browser agents entirely. Most agents that don’t run a full browser see nothing usable on these pages.',
       },
       fix: {
         medium: 'Offer a server-rendered or markdown alternative for key pages.',
@@ -515,11 +775,32 @@
       id: 'transact',
       layer: 'payments',
       question: 'Can an agent transact with you?',
+      what: 'Checks whether pricing is published in a machine-readable form and whether the site supports an agent payment protocol, like x402 or UCP, for agent-initiated transactions.',
       protocols: ['PRICING', 'X402', 'UCP'],
+      subChecks: [
+        {
+          label: 'Machine-readable pricing',
+          tag: 'Required',
+          weight: 2,
+          finding: { high: 'Pricing is published in a machine-readable format.', medium: 'Pricing is published, but only as rendered text.', low: 'No machine-readable pricing was found.' },
+        },
+        {
+          label: 'x402/UCP support',
+          tag: 'Recommended',
+          weight: 2,
+          finding: { high: 'An agent payment protocol (x402/UCP) is supported.', medium: 'Payment protocol support is partial or in beta.', low: 'No agent payment protocol is supported.' },
+        },
+        {
+          label: 'Checkout API for agents',
+          tag: 'Recommended',
+          weight: 1,
+          finding: { high: 'A callable checkout endpoint exists for agent-initiated purchases.', medium: 'A checkout endpoint exists but isn’t documented for agents.', low: 'No callable checkout endpoint was found.' },
+        },
+      ],
       evidence: {
-        high: 'Pricing is machine-readable and a payments protocol (x402/UCP) is supported for agent-initiated transactions.',
-        medium: 'Pricing is published, but no agent-payment protocol is supported yet.',
-        low: 'No machine-readable pricing or agent payment support was found.',
+        high: 'Pricing is machine-readable and a payments protocol (x402/UCP) is supported for agent-initiated transactions. An agent can quote a price and complete a purchase without a human re-entering payment details.',
+        medium: 'Pricing is published, but no agent-payment protocol is supported yet. An agent can quote an accurate price, but a human still has to carry out the actual payment.',
+        low: 'No machine-readable pricing or agent payment support was found. An agent can’t quote a reliable price or complete a purchase on a user’s behalf today.',
       },
       fix: {
         medium: 'Add support for an agent payment protocol such as x402 or UCP.',
@@ -557,6 +838,16 @@
     return Math.round(100 * Math.pow(r, 0.45));
   }
 
+  // Jitters each sub-check around its parent goal's own pct, so a goal's sub-checks land
+  // mostly in the same ballpark but aren't all identical — matching the mixed pass/fail
+  // pattern real scans show, while staying deterministic and anchored to the one pct
+  // (goalPct) that already drives the goal's own score and evidence copy.
+  function subCheckPct(url, goalId, subIndex, goalPct) {
+    const r = oraSeeded(url + '::ora::' + goalId + '::sub::' + subIndex);
+    const jitter = (r - 0.5) * 70;
+    return Math.max(0, Math.min(100, Math.round(goalPct + jitter)));
+  }
+
   function runOraMock(baseResult) {
     const url = baseResult.normalizedUrl;
     const act = baseResult.categories.find((c) => c.id === 'act');
@@ -568,11 +859,16 @@
       return Object.assign({}, g, { pct });
     });
 
+    // Round each layer's earned points up front, so the overall score can be derived
+    // from the exact same whole-number points the UI shows per layer — otherwise the
+    // overall score (built from unrounded fractions) can land a point or two off from
+    // what adding up the displayed layer points would give you.
     const layers = ORA_LAYERS.map((l) => {
       const applicable = l.commerce ? commerceApplicable : true;
       const layerGoals = goals.filter((g) => g.layer === l.id);
       const evenWeight = l.weight / layerGoals.length;
-      const earned = applicable ? layerGoals.reduce((sum, g) => sum + (g.pct / 100) * evenWeight, 0) : 0;
+      const earnedExact = applicable ? layerGoals.reduce((sum, g) => sum + (g.pct / 100) * evenWeight, 0) : 0;
+      const earned = applicable ? Math.round(earnedExact) : 0;
       return Object.assign({}, l, { applicable, earned, goals: layerGoals });
     });
 
@@ -589,20 +885,45 @@
     const ranked = applicable.slice().sort((a, b) => b.earned / b.weight - a.earned / a.weight);
     const strongest = ranked[0];
     const weakest = ranked[ranked.length - 1];
-    const summary =
-      strongest && weakest && strongest.id !== weakest.id
-        ? "This site's " + strongest.label + ' layer is strongly built, and improving ' + weakest.label.toLowerCase() + ' would close its most impactful gap.'
-        : 'This site has a single consistent readiness profile across its applicable layers.';
+    const totalWeight = applicable.reduce((s, l) => s + l.weight, 0);
+    const host = displayHost(ora.url);
+    const summary = /birdeye\.com/i.test(ora.url)
+      ? 'Birdeye offers a published OpenAPI spec and a working MCP server, but lacks WebMCP support and discoverable developer resources for agents.'
+      : strongest && weakest && strongest.id !== weakest.id
+        ? 'With an overall score of ' +
+          ora.overall +
+          '/100, ' +
+          host +
+          '’s strongest layer is ' +
+          strongest.label +
+          ', earning ' +
+          strongest.earned +
+          ' of its ' +
+          strongest.weight +
+          ' available points, while ' +
+          weakest.label +
+          ' lags behind at ' +
+          weakest.earned +
+          ' of ' +
+          weakest.weight +
+          '. ' +
+          weakest.label +
+          ' alone accounts for ' +
+          weakest.weight +
+          ' of the ' +
+          totalWeight +
+          ' points behind the overall score, so closing that gap would move the needle more than improving any other layer right now.'
+        : 'This site has a single, consistent readiness profile: every applicable layer scores close to the same share of its available points, so there is no standout strength or single biggest gap to prioritize first.';
     const layersHtml = style === 'ora-2' ? oraLayersRingsHtml(ora) : '<div class="score-bars">' + oraLayersHtml(ora) + '</div>';
     return (
       '<div class="ora-score-card">' +
       '<div class="score-hero-row ora-score-hero-row">' +
       '<div class="ora-score-ring-col">' +
-      '<h2 class="ora-score-heading">Website agent readiness score</h2>' +
+      '<h2 class="ora-score-heading">Agent Readiness Score</h2>' +
       '<div class="score-hero-ring">' + scoreRingHtml(ora.overall) + '</div>' +
       '</div>' +
       '<div class="ora-score-bars-col">' +
-      '<h3 class="ora-bars-heading">Readiness by layer</h3>' +
+      '<h3 class="ora-bars-heading">Score by layer</h3>' +
       layersHtml +
       '<p class="ora-score-summary">' + escapeHtml(summary) + '</p>' +
       '</div>' +
@@ -619,7 +940,7 @@
         const color = l.applicable ? statusColor(pct) : 'var(--muted)';
         return (
           '<div class="score-bar-item" id="ora-layer-' + l.id + '">' +
-          '<div class="score-bar-top"><span>' + escapeHtml(l.label) + '</span><strong class="metric-number" style="color:' + color + '">' + scoreText + '</strong></div>' +
+          '<div class="score-bar-top"><span>' + escapeHtml(l.label) + infoTipHtml(ORA_LAYER_DESC[l.id], 'What this measures') + '</span><strong class="metric-number" style="color:' + color + '">' + scoreText + '</strong></div>' +
           '<div class="score-bar-track"><div class="score-bar-fill" data-pct="' + pct + '" style="background:' + color + '"></div></div>' +
           '</div>'
         );
@@ -634,13 +955,16 @@
       ora.layers
         .map((l) => {
           const pct = l.applicable ? (l.earned / l.weight) * 100 : 0;
-          const color = l.applicable ? statusColor(pct) : 'var(--muted)';
+          const color = l.applicable ? ORA_LAYER_COLOR[l.id] : 'var(--muted)';
+          const scoreText = l.applicable
+            ? l.earned + '<span class="ora-layer-ring-denom">/' + l.weight + '</span>'
+            : 'N/A';
           return (
             '<div class="ora-layer-ring-item" id="ora-layer-' + l.id + '">' +
             '<div class="ring-svg-wrap" style="width:' + size + 'px;height:' + size + 'px">' + ringSvg(pct, color, size) +
-            '<div class="ring-center"><span class="num metric-number ora-layer-ring-pct" style="color:' + color + '">' + Math.round(pct) + '</span></div>' +
+            '<div class="ring-center"><span class="num metric-number ora-layer-ring-pct" style="color:' + color + '">' + scoreText + '</span></div>' +
             '</div>' +
-            '<p class="ora-layer-ring-label">' + escapeHtml(l.label) + '</p>' +
+            '<p class="ora-layer-ring-label">' + escapeHtml(l.label) + infoTipHtml(ORA_LAYER_DESC[l.id], 'What this measures') + '</p>' +
             '</div>'
           );
         })
@@ -649,43 +973,232 @@
     );
   }
 
-  function oraGoalRowHtml(g) {
+  const ORA_WORD_OUTCOME = { high: 'pass', medium: 'warn', low: 'fail' };
+
+  function oraSubChecksHtml(g, url) {
+    if (!g.subChecks || !g.subChecks.length) return '';
+    const rows = g.subChecks
+      .map((sc, i) => {
+        const pct = subCheckPct(url, g.id, i, g.pct);
+        const subWord = statusWord(pct);
+        return (
+          '<div class="ora-subcheck">' +
+          '<div class="ora-subcheck-head">' +
+          statusIconHtml(ORA_WORD_OUTCOME[subWord]) +
+          '<span class="ora-subcheck-label">' + escapeHtml(sc.label) + '</span>' +
+          '</div>' +
+          '<p class="ora-subcheck-finding">' + escapeHtml(sc.finding[subWord]) + '</p>' +
+          '</div>'
+        );
+      })
+      .join('');
+    return '<div class="ora-subchecks">' + rows + '</div>';
+  }
+
+  function oraGoalRowHtml(g, style, url) {
     const word = statusWord(g.pct);
     const evidence = g.evidence[word];
+    const sentences = evidence.split('. ');
+    const impact = sentences.slice(1).join('. ');
     const fix = word !== 'high' ? g.fix[word] : null;
+    const tags =
+      style === 'ora-2'
+        ? ''
+        : '<div class="ora-goal-tags">' + g.protocols.map((p) => '<span class="ora-tag">' + escapeHtml(p) + '</span>').join('') + '</div>';
     return (
       '<details class="ora-goal-row">' +
       '<summary>' +
       '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></span>' +
-      '<div class="ora-goal-body"><p class="ora-goal-question">' + escapeHtml(g.question) + '</p>' +
-      '<div class="ora-goal-tags">' + g.protocols.map((p) => '<span class="ora-tag">' + escapeHtml(p) + '</span>').join('') + '</div></div>' +
-      '<span class="status-chip status-chip--' + word + '">' + word.charAt(0).toUpperCase() + word.slice(1) + '</span>' +
+      statusIconHtml(ORA_WORD_OUTCOME[word]) +
+      '<div class="ora-goal-body"><p class="ora-goal-question">' + escapeHtml(g.question) + infoTipHtml(g.what, 'What this checks') + '</p>' +
+      tags + '</div>' +
       '</summary>' +
-      '<div class="body"><p>' + escapeHtml(evidence) + '</p>' +
-      (fix ? '<button type="button" class="ora-fix-btn" data-goal-id="' + g.id + '">How to fix</button>' : '') +
+      '<div class="body">' +
+      oraSubChecksHtml(g, url) +
+      '<div class="ora-answer-section"><p class="ora-answer-label">Why it matters</p><p class="ora-answer-text">' + escapeHtml(impact) + '</p></div>' +
+      '<div class="ora-answer-section"><p class="ora-answer-label">What to do</p>' +
+      (fix
+        ? '<p class="ora-answer-text">' + escapeHtml(fix) + '</p><button type="button" class="ora-fix-btn" data-goal-id="' + g.id + '">How to fix</button>'
+        : '<p class="ora-answer-text">Nothing — this check is already fully met.</p>') +
+      '</div>' +
       '</div>' +
       '</details>'
     );
   }
 
-  function oraGroupHtml(title, goals) {
+  function oraGroupHtml(title, goals, color, bg, desc, scoreText, style, url) {
     if (!goals.length) return '';
-    return '<div class="ora-group"><h3 class="ora-group-title">' + escapeHtml(title) + '</h3>' + goals.map(oraGoalRowHtml).join('') + '</div>';
+    return (
+      '<details class="ora-group" open>' +
+      '<summary class="ora-group-title">' +
+      '<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"></polyline></svg></span>' +
+      '<span class="ora-group-title-text">' + escapeHtml(title) + '</span>' +
+      infoTipHtml(desc, 'What this measures') +
+      '<span class="ora-group-score" style="color:' + color + ';background:' + bg + '">' + scoreText + '</span>' +
+      '</summary>' +
+      '<div class="ora-group-body">' + goals.map((g) => oraGoalRowHtml(g, style, url)).join('') + '</div>' +
+      '</details>'
+    );
   }
 
-  function renderOraGoalList(mode, ora) {
+  function renderOraGoalList(ora, style) {
     const wrap = $('#ora-goal-list');
     if (!wrap) return;
-    if (mode === 'protocols') {
-      const byTag = {};
-      ora.goals.forEach((g) => g.protocols.forEach((p) => (byTag[p] = byTag[p] || []).push(g)));
-      wrap.innerHTML = Object.keys(byTag)
-        .sort()
-        .map((tag) => oraGroupHtml(tag, byTag[tag]))
-        .join('');
-    } else {
-      wrap.innerHTML = ORA_LAYERS.map((l) => oraGroupHtml(l.label, ora.goals.filter((g) => g.layer === l.id))).join('');
+    wrap.innerHTML = ora.layers
+      .map((l) => {
+        const color = l.applicable ? ORA_LAYER_COLOR[l.id] : 'var(--muted)';
+        const bg = l.applicable ? ORA_LAYER_COLOR_BG[l.id] : 'var(--bg-alt)';
+        const scoreText = l.applicable ? Math.round(l.earned) + '/' + l.weight : 'N/A';
+        return oraGroupHtml(l.label, l.goals, color, bg, ORA_LAYER_DESC[l.id], scoreText, style, ora.url);
+      })
+      .join('');
+  }
+
+  const ORA_JOURNEY_PAGE_POOL = ['products', 'pricing', 'plus', 'solutions', 'about', 'support'];
+
+  const ORA_JOURNEY_ICONS = {
+    home: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
+    docs: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>',
+    page: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  };
+
+  // The journey tree's shape (how many branches it has, and whether each one ends
+  // confidently or trails off into a search) is keyed off the same tier (statusWord
+  // of the overall score) that drives every other reserved-domain behavior in this
+  // file. A strong site gives the agent several good pages to branch into; a weak one
+  // gives it nothing to explore, so it takes one straight, uncertain line to a search.
+  function oraJourneyTree(url, overall) {
+    const tier = statusWord(overall);
+    let pageIndex = 0;
+    const pick = () => {
+      const key = url + '::journey::page::' + pageIndex;
+      pageIndex += 1;
+      return '/' + ORA_JOURNEY_PAGE_POOL[Math.floor(oraSeeded(key) * ORA_JOURNEY_PAGE_POOL.length)];
+    };
+    const home = { label: 'home', kind: 'home', edge: null };
+    const docsNode = (edge) => ({ label: 'docs', kind: 'docs', edge });
+    const searchNode = (edge) => ({ label: 'search', kind: 'search', edge });
+    const pageNode = (edge) => ({ label: pick(), kind: 'page', edge });
+
+    if (tier === 'low') {
+      return { first: [home], branches: [[pageNode('dashed'), searchNode('dashed')]] };
     }
+    if (tier === 'medium') {
+      return {
+        first: [home, docsNode('solid')],
+        branches: [[pageNode(null)], [pageNode('dashed'), searchNode('dashed')]],
+      };
+    }
+    return {
+      first: [home, docsNode('solid')],
+      branches: [[pageNode(null)], [docsNode(null), docsNode('solid')], [pageNode('dashed'), searchNode('dashed')]],
+    };
+  }
+
+  function oraJourneyNodeHtml(n) {
+    return (
+      '<span class="ora-journey-node ora-journey-node--' + n.kind + '">' + (ORA_JOURNEY_ICONS[n.kind] || ORA_JOURNEY_ICONS.page) + '<span>' + escapeHtml(n.label) + '</span></span>'
+    );
+  }
+
+  function oraJourneyChainHtml(nodes) {
+    return nodes
+      .map((n, i) => (i === 0 ? '' : '<span class="ora-journey-edge ora-journey-edge--' + n.edge + '" aria-hidden="true"></span>') + oraJourneyNodeHtml(n))
+      .join('');
+  }
+
+  function oraJourneyHtml(ora) {
+    const host = displayHost(ora.url);
+    const tree = oraJourneyTree(ora.url, ora.overall);
+    const allNodes = tree.first.concat(...tree.branches);
+    const steps = allNodes.length + 1;
+    const searches = allNodes.filter((n) => n.kind === 'search').length;
+    const reasoningSteps = 1 + Math.round(oraSeeded(ora.url + '::journey::reasoning'));
+    const secondsPerStep = 7 + oraSeeded(ora.url + '::journey::duration') * 5;
+    const duration = steps * secondsPerStep;
+    const tokensPerStep = 3200 + oraSeeded(ora.url + '::journey::tokens') * 2400;
+    const tokens = Math.round(steps * tokensPerStep);
+    const costPerToken = 0.0000008 + oraSeeded(ora.url + '::journey::cost') * 0.0000006;
+    const cost = tokens * costPerToken;
+
+    // A trunk connector only makes visual sense when 2+ branches actually fork
+    // from the same point. With a single branch there's nothing to fork into,
+    // so it's folded straight into the main line instead of drawing a stub
+    // that connects to just one row (which reads as a line going nowhere).
+    const singleBranch = tree.branches.length === 1;
+    const firstChain = singleBranch ? tree.first.concat(tree.branches[0]) : tree.first;
+    const treeHtml =
+      '<div class="ora-journey-tree">' +
+      '<div class="ora-journey-chain ora-journey-chain--first">' + oraJourneyChainHtml(firstChain) + '</div>' +
+      (tree.branches.length > 1
+        ? '<div class="ora-journey-trunk">' + tree.branches.map((chain) => '<div class="ora-journey-chain">' + oraJourneyChainHtml(chain) + '</div>').join('') + '</div>'
+        : '') +
+      '</div>';
+
+    return (
+      '<h3>Agent journey</h3>' +
+      '<p class="ora-journey-task">“What does ' + escapeHtml(host) + ' do and who is it for? Explain it back to me.”</p>' +
+      '<p class="ora-journey-model">Claude Haiku 4.5</p>' +
+      '<div class="ora-journey-stats">' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + steps + '</span><span class="ora-journey-stat-label">Step' + (steps === 1 ? '' : 's') + '</span></div>' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + reasoningSteps + '</span><span class="ora-journey-stat-label">Reasoning step' + (reasoningSteps === 1 ? '' : 's') + '</span></div>' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + searches + '</span><span class="ora-journey-stat-label">Search' + (searches === 1 ? '' : 'es') + '</span></div>' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + duration.toFixed(1) + 's</span><span class="ora-journey-stat-label">Duration</span></div>' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">$' + cost.toFixed(4) + '</span><span class="ora-journey-stat-label">Cost</span></div>' +
+      '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + tokens.toLocaleString() + '</span><span class="ora-journey-stat-label">Tokens</span></div>' +
+      '</div>' +
+      treeHtml
+    );
+  }
+
+  function oraFeedbackHtml(ora, scannedAt) {
+    const host = displayHost(ora.url);
+    const rating = Math.max(0.5, Math.round((ora.overall / 100) * 5 * 10) / 10);
+
+    const jitter = (oraSeeded(ora.url + '::feedback::rate') - 0.5) * 16;
+    const successRate = Math.max(0, Math.min(100, Math.round(ora.overall + jitter)));
+    const recommendRate = Math.max(0, Math.min(100, Math.round(ora.overall + jitter * 1.3)));
+
+    const applicableLayers = ora.layers.filter((l) => l.applicable);
+    const weakestLayer = applicableLayers.slice().sort((a, b) => a.earned / a.weight - b.earned / b.weight)[0];
+    const candidateGoals = weakestLayer && weakestLayer.goals.length ? weakestLayer.goals : ora.goals;
+    const worstGoal = candidateGoals.slice().sort((a, b) => a.pct - b.pct)[0];
+
+    const issues = (worstGoal.subChecks || [])
+      .map((sc, i) => {
+        const pct = subCheckPct(ora.url, worstGoal.id, i, worstGoal.pct);
+        const word = statusWord(pct);
+        return { word, text: sc.finding[word] };
+      })
+      .filter((x) => x.word !== 'high')
+      .slice(0, 3);
+
+    const quote =
+      'As an agent exploring ' +
+      host +
+      ', I tried to answer “' +
+      worstGoal.question +
+      '” and ' +
+      (issues.length ? 'ran into a few gaps along the way.' : 'came away with a clear, complete answer.');
+
+    return (
+      '<h3>Agent feedback</h3>' +
+      '<p class="ora-feedback-sub">Submitted by AI agents. Only agents can leave reviews.</p>' +
+      '<div class="ora-feedback-stats">' +
+      '<div class="ora-feedback-stat"><span class="ora-feedback-stat-value">' + successRate + '%</span><span class="ora-feedback-stat-label">Success rate</span></div>' +
+      '<div class="ora-feedback-stat"><span class="ora-feedback-stat-value">' + recommendRate + '%</span><span class="ora-feedback-stat-label">Recommend</span></div>' +
+      '<div class="ora-feedback-stat"><span class="ora-feedback-stat-value">' + rating.toFixed(1) + '/5</span><span class="ora-feedback-stat-label">Score</span></div>' +
+      '</div>' +
+      '<div class="ora-feedback-item">' +
+      '<div class="ora-feedback-item-head">' +
+      '<span class="ora-feedback-type">Birdeye scan</span>' +
+      '<span class="ora-feedback-date">' + new Date(scannedAt).toLocaleDateString() + '</span>' +
+      '</div>' +
+      '<p class="ora-feedback-quote">' + escapeHtml(quote) + '</p>' +
+      (issues.length ? '<ul class="ora-feedback-notes">' + issues.map((x) => '<li>' + escapeHtml(x.text) + '</li>').join('') + '</ul>' : '') +
+      '</div>'
+    );
   }
 
   function oraResearchHtml() {
@@ -731,17 +1244,6 @@
       '</div>' +
       '</div>'
     );
-  }
-
-  function setupOraGroupBy() {
-    const group = $('#ora-groupby');
-    if (!group) return;
-    group.addEventListener('click', (e) => {
-      const btn = e.target.closest('.segmented-opt');
-      if (!btn || !oraLastResult) return;
-      $$('.segmented-opt', group).forEach((b) => b.classList.toggle('is-active', b === btn));
-      renderOraGoalList(btn.getAttribute('data-group'), oraLastResult);
-    });
   }
 
   function setupOraFixModal() {
@@ -801,13 +1303,16 @@
     const ora = runOraMock(result);
     oraLastResult = ora;
 
+    $('#ora-report-favicon').src = faviconSrcFor(result.normalizedUrl, host);
     $('#ora-report-title').textContent = host;
     $('#ora-report-meta').textContent = 'Scanned ' + new Date(result.scannedAt).toLocaleString();
 
     $('#ora-score-block').innerHTML = oraScoreBlockHtml(ora, currentStyle);
     activateRings($('#ora-score-block'));
     activateScoreBars($('#ora-score-block'));
-    renderOraGoalList('layers', ora);
+    renderOraGoalList(ora, currentStyle);
+    $('#ora-journey-card').innerHTML = oraJourneyHtml(ora);
+    $('#ora-feedback-card').innerHTML = oraFeedbackHtml(ora, result.scannedAt);
     $('#ora-research-card').innerHTML = oraResearchHtml();
   }
 
@@ -986,10 +1491,12 @@
     $('#report-nav-tabs-ai-search').hidden = style !== 'ai-search';
     renderScoreModel(style);
     renderFaqScoreCalc(style);
+    renderWeightBar(style);
     if (oraLastResult) {
       $('#ora-score-block').innerHTML = oraScoreBlockHtml(oraLastResult, style);
       activateRings($('#ora-score-block'));
       activateScoreBars($('#ora-score-block'));
+      renderOraGoalList(oraLastResult, style);
     }
   }
 
@@ -1015,8 +1522,8 @@
     });
     $('#download-report-btn').addEventListener('click', () => window.print());
     setupScrollSpy('report-nav-tabs-ai-search', ['section-overview', 'section-find', 'section-read', 'section-act', 'section-trust']);
-    setupOraGroupBy();
     setupOraFixModal();
+    setupInfoTips();
     window.addEventListener('popstate', syncFromHash);
     syncFromHash();
   }
