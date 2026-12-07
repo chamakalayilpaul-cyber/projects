@@ -20,11 +20,16 @@
   --green-bg: #e8f8ef;
 
   --radar-find: #8b5cf6;
+  --radar-find-bg: #f2ecfe;
   --radar-read: #3b82f6;
+  --radar-read-bg: #e9f1fe;
   --radar-act: #14b8a6;
+  --radar-act-bg: #e4f8f5;
   --radar-trust: #f59e0b;
+  --radar-trust-bg: #fdf1dc;
   --gradient-contrast: linear-gradient(135deg, #6d28d9, #1d4ed8);
   --primary-blue: #1976d2;
+  --primary-blue-bg: #e9f1fe;
 
   --radius-sm: 10px;
   --radius-md: 16px;
@@ -57,7 +62,22 @@ html {
 body {
   font-family: var(--font);
   color: var(--ink);
-  background: var(--white);
+  background:
+    radial-gradient(50% 32% at 12% 0%, rgba(139, 92, 246, 0.16), transparent 70%),
+    radial-gradient(50% 32% at 90% 10%, rgba(59, 130, 246, 0.14), transparent 70%),
+    radial-gradient(45% 30% at 88% 42%, rgba(20, 184, 166, 0.13), transparent 70%),
+    radial-gradient(45% 30% at 8% 58%, rgba(245, 158, 11, 0.12), transparent 70%),
+    radial-gradient(50% 32% at 50% 88%, rgba(236, 72, 153, 0.13), transparent 70%),
+    radial-gradient(45% 28% at 15% 100%, rgba(139, 92, 246, 0.13), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(139, 92, 246, 0.1) 0%,
+      rgba(59, 130, 246, 0.09) 20%,
+      rgba(20, 184, 166, 0.09) 40%,
+      rgba(245, 158, 11, 0.09) 60%,
+      rgba(236, 72, 153, 0.09) 80%,
+      rgba(139, 92, 246, 0.1) 100%
+    );
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -182,7 +202,7 @@ button {
 }
 
 .style-switch {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 10px;
 }
@@ -540,28 +560,20 @@ button {
 #view-report[hidden] {
   display: none;
 }
-.report-top-wash {
-  position: relative;
-  overflow: hidden;
-}
-.report-top-wash::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(480px circle at 15% 20%, rgba(139, 92, 246, 0.16), transparent 70%),
-    radial-gradient(460px circle at 88% 4%, rgba(59, 130, 246, 0.14), transparent 70%);
-  z-index: 0;
-  pointer-events: none;
-}
-.report-top-wash > section {
-  position: relative;
-  z-index: 1;
-}
-
 .report-header {
   text-align: center;
   padding: 48px 0 32px;
+}
+.report-favicon {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
+  display: block;
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  padding: 7px;
+  object-fit: contain;
 }
 .report-header h2 {
   font-size: 26px;
@@ -628,6 +640,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   gap: 14px;
 }
 .score-hero-ring .ring-center .num {
@@ -971,9 +984,6 @@ button {
 .section {
   padding: 56px 0;
 }
-.section--alt {
-  background: var(--bg-alt);
-}
 .section h2 {
   font-size: 28px;
   font-weight: 600;
@@ -981,12 +991,31 @@ button {
   text-align: center;
   margin-bottom: 12px;
 }
-.section > .container > p.lead {
+.section > .container > p.lead,
+.landing-card > p.lead {
   max-width: 640px;
   margin: 0 auto 36px;
   text-align: center;
   color: var(--ink-soft);
   font-size: 16px;
+}
+.landing-card > p.lead.lead--full {
+  max-width: none;
+  margin: 0 0 36px;
+  text-align: left;
+}
+
+.landing-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 40px;
+}
+.landing-card-divider {
+  margin: 36px 0;
+}
+#faq .landing-card {
+  padding: 32px;
 }
 
 .score-model-grid {
@@ -1020,8 +1049,7 @@ button {
 }
 
 .faq-list {
-  max-width: 760px;
-  margin: 0 auto;
+  width: 100%;
 }
 .faq-item {
   border-bottom: 1px solid var(--border);
@@ -1039,14 +1067,16 @@ button {
 .faq-item summary::-webkit-details-marker {
   display: none;
 }
-.faq-item summary .plus {
+.faq-item summary .chev {
   flex-shrink: 0;
-  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--muted);
   transition: transform 0.16s ease;
 }
-.faq-item[open] summary .plus {
-  transform: rotate(45deg);
+.faq-item[open] summary .chev {
+  transform: rotate(180deg);
 }
 .faq-item .body {
   padding: 0 4px 18px;
@@ -1059,20 +1089,8 @@ button {
   position: relative;
   text-align: center;
   padding: 64px 0;
-  background: var(--white);
   color: var(--ink);
   overflow: hidden;
-}
-.footer-cta::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(420px circle at 15% 20%, rgba(139, 92, 246, 0.18), transparent 70%),
-    radial-gradient(420px circle at 85% 15%, rgba(59, 130, 246, 0.16), transparent 70%),
-    radial-gradient(380px circle at 50% 100%, rgba(236, 72, 153, 0.12), transparent 70%);
-  z-index: 0;
-  pointer-events: none;
 }
 .footer-cta .container {
   position: relative;
@@ -1099,6 +1117,7 @@ button {
   text-align: center;
   font-size: 13px;
   color: var(--muted);
+  background: var(--white);
 }
 
 /* ───────── Ora.ai style ───────── */
@@ -1127,12 +1146,18 @@ button {
   margin: 0 0 18px;
 }
 .ora-score-hero-row {
+  align-items: flex-start;
   justify-content: space-between;
   gap: 88px;
 }
 .ora-score-ring-col {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
+}
+.ora-score-ring-col .score-hero-ring {
+  flex: 1;
+  justify-content: center;
 }
 .ora-score-bars-col {
   display: flex;
@@ -1161,8 +1186,12 @@ button {
   color: var(--ink);
 }
 .ring-center .ora-layer-ring-pct {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 500;
+  white-space: nowrap;
+}
+.ora-layer-ring-denom {
+  font-size: 14px;
 }
 .ora-score-summary {
   text-align: left;
@@ -1190,34 +1219,168 @@ button {
   font-size: 18px;
   font-weight: 400;
 }
-.ora-groupby-control {
+.ora-group {
+  border: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.ora-group:first-child {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.ora-group-title {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 4px 0 14px;
+  cursor: pointer;
+  list-style: none;
 }
-.ora-groupby-label {
+.ora-group-title::-webkit-details-marker {
+  display: none;
+}
+.ora-group-title .chev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  transition: transform 0.16s ease;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.ora-group[open] .ora-group-title .chev {
+  transform: rotate(90deg);
+}
+.ora-group-title-text {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.ora-group-score {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
   font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.info-tip-trigger {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.info-tip-trigger:hover,
+.info-tip-trigger:focus-visible {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+.info-tip-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 240px;
+  max-width: calc(100vw - 32px);
+  background: rgba(11, 11, 13, 0.95);
+  color: #fff;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--muted);
-  white-space: nowrap;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: normal;
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+  z-index: 20;
 }
-.ora-group-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
+.info-tip-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin: 18px 0 8px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.55);
+  margin-bottom: 6px;
 }
-.ora-group:first-child .ora-group-title {
-  margin-top: 0;
+.info-tip-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(11, 11, 13, 0.95);
+}
+.info-tip:hover .info-tip-bubble,
+.info-tip:focus-within .info-tip-bubble,
+.info-tip.is-open .info-tip-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.weight-bar {
+  display: flex;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto 28px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.weight-seg {
+  height: 100%;
+}
+.weight-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  max-width: 820px;
+  margin: 0 auto 36px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.weight-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.weight-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
 }
 .ora-goal-row {
   border: 0;
-  border-bottom: 1px solid var(--border);
-}
-.ora-goal-row:last-child {
-  border-bottom: 0;
 }
 .ora-goal-row summary {
   list-style: none;
@@ -1226,14 +1389,6 @@ button {
   gap: 14px;
   padding: 14px 0;
   cursor: pointer;
-}
-.ora-goal-row summary .status-chip {
-  margin-left: auto;
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-.ora-goal-row summary .status-chip::before {
-  display: none;
 }
 .ora-goal-row summary::-webkit-details-marker {
   display: none;
@@ -1282,6 +1437,55 @@ button {
 .ora-goal-row .body {
   padding: 0 0 16px 36px;
   font-size: 13px;
+  color: var(--ink-soft);
+}
+.ora-subchecks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+.ora-subcheck-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ora-subcheck-head .status-icon {
+  width: 18px;
+  height: 18px;
+}
+.ora-subcheck-head .status-icon svg {
+  width: 10px;
+  height: 10px;
+}
+.ora-subcheck-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.ora-subcheck-finding {
+  margin: 4px 0 0 26px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.ora-answer-section {
+  margin-bottom: 14px;
+}
+.ora-answer-section:last-child {
+  margin-bottom: 0;
+}
+.ora-answer-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.ora-answer-text {
   color: var(--ink-soft);
 }
 .ora-fix-btn {
@@ -1419,6 +1623,197 @@ button {
   cursor: pointer;
 }
 
+.ora-journey-card,
+.ora-feedback-card {
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 28px;
+  margin-bottom: 24px;
+}
+.ora-journey-card {
+  padding-bottom: 40px;
+}
+.ora-journey-card h3,
+.ora-feedback-card h3 {
+  font-size: 18px;
+  font-weight: 400;
+  margin-bottom: 4px;
+}
+.ora-journey-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 32px;
+}
+.ora-journey-task {
+  font-size: 17px;
+  font-style: italic;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.ora-journey-model {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.ora-journey-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 48px;
+  margin-bottom: 20px;
+}
+.ora-journey-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 60px;
+}
+.ora-journey-stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ora-journey-stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ora-journey-tree {
+  display: flex;
+  flex-direction: column;
+}
+.ora-journey-chain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ora-journey-trunk {
+  position: relative;
+  margin-left: 15px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+  padding-bottom: 2px;
+}
+.ora-journey-trunk::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 18px;
+  width: 2px;
+  background: var(--border);
+}
+.ora-journey-trunk .ora-journey-chain {
+  position: relative;
+}
+.ora-journey-trunk .ora-journey-chain::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  width: 20px;
+  height: 2px;
+  background: var(--border);
+}
+.ora-journey-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--green-bg);
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+.ora-journey-node svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.ora-journey-node--search {
+  background: var(--primary-blue-bg);
+}
+.ora-journey-node--search svg {
+  color: var(--primary-blue);
+}
+.ora-journey-edge {
+  width: 24px;
+  height: 0;
+  border-top: 2px solid var(--border);
+  flex-shrink: 0;
+}
+.ora-journey-edge--dashed {
+  border-top-style: dashed;
+}
+.ora-feedback-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 20px;
+}
+.ora-feedback-stats {
+  display: flex;
+  gap: 32px;
+  margin-bottom: 20px;
+}
+.ora-feedback-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ora-feedback-stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ora-feedback-stat-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ora-feedback-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ora-feedback-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--bg-alt);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+}
+.ora-feedback-date-dot {
+  margin: 0 5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.ora-feedback-date {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.ora-feedback-quote {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+}
+.ora-feedback-notes {
+  margin: 0 0 14px 18px;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.ora-feedback-notes li {
+  margin-bottom: 4px;
+}
+
 .ora-research-card {
   background: var(--white);
   border-radius: var(--radius-lg);
@@ -1427,7 +1822,7 @@ button {
   margin-bottom: 24px;
 }
 .ora-research-card h3 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 400;
   margin-bottom: 18px;
 }
