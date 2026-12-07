@@ -640,6 +640,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
   gap: 14px;
 }
 .score-hero-ring .ring-center .num {
@@ -1152,6 +1153,11 @@ button {
 .ora-score-ring-col {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
+}
+.ora-score-ring-col .score-hero-ring {
+  flex: 1;
+  justify-content: center;
 }
 .ora-score-bars-col {
   display: flex;
@@ -1625,14 +1631,22 @@ button {
   padding: 28px;
   margin-bottom: 24px;
 }
+.ora-journey-card {
+  padding-bottom: 40px;
+}
 .ora-journey-card h3,
 .ora-feedback-card h3 {
   font-size: 18px;
   font-weight: 400;
   margin-bottom: 4px;
 }
+.ora-journey-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 32px;
+}
 .ora-journey-task {
-  font-size: 15px;
+  font-size: 17px;
   font-style: italic;
   color: var(--ink);
   margin-bottom: 8px;
@@ -1646,7 +1660,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 32px;
+  gap: 48px;
   margin-bottom: 20px;
 }
 .ora-journey-stat {
@@ -1775,9 +1789,14 @@ button {
   padding: 2px 8px;
   border-radius: var(--radius-sm);
 }
+.ora-feedback-date-dot {
+  margin: 0 5px;
+  color: var(--muted);
+  font-weight: 400;
+}
 .ora-feedback-date {
-  margin-left: auto;
   font-size: 12px;
+  font-weight: 400;
   color: var(--muted);
 }
 .ora-feedback-quote {

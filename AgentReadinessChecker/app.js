@@ -1138,8 +1138,9 @@
 
     return (
       '<h3>Agent journey</h3>' +
+      '<p class="ora-journey-sub">How an AI agent explores your site to answer one question.</p>' +
       '<p class="ora-journey-task">“What does ' + escapeHtml(host) + ' do and who is it for? Explain it back to me.”</p>' +
-      '<p class="ora-journey-model">Claude Haiku 4.5</p>' +
+      '<p class="ora-journey-model">Using Claude Haiku 4.5</p>' +
       '<div class="ora-journey-stats">' +
       '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + steps + '</span><span class="ora-journey-stat-label">Step' + (steps === 1 ? '' : 's') + '</span></div>' +
       '<div class="ora-journey-stat"><span class="ora-journey-stat-value">' + reasoningSteps + '</span><span class="ora-journey-stat-label">Reasoning step' + (reasoningSteps === 1 ? '' : 's') + '</span></div>' +
@@ -1184,7 +1185,7 @@
 
     return (
       '<h3>Agent feedback</h3>' +
-      '<p class="ora-feedback-sub">Submitted by AI agents. Only agents can leave reviews.</p>' +
+      '<p class="ora-feedback-sub">First-hand reviews from AI agents that used the site.</p>' +
       '<div class="ora-feedback-stats">' +
       '<div class="ora-feedback-stat"><span class="ora-feedback-stat-value">' + successRate + '%</span><span class="ora-feedback-stat-label">Success rate</span></div>' +
       '<div class="ora-feedback-stat"><span class="ora-feedback-stat-value">' + recommendRate + '%</span><span class="ora-feedback-stat-label">Recommend</span></div>' +
@@ -1192,8 +1193,7 @@
       '</div>' +
       '<div class="ora-feedback-item">' +
       '<div class="ora-feedback-item-head">' +
-      '<span class="ora-feedback-type">Birdeye scan</span>' +
-      '<span class="ora-feedback-date">' + new Date(scannedAt).toLocaleDateString() + '</span>' +
+      '<span class="ora-feedback-type">Birdeye scan<span class="ora-feedback-date-dot">·</span><span class="ora-feedback-date">' + new Date(scannedAt).toLocaleDateString() + '</span></span>' +
       '</div>' +
       '<p class="ora-feedback-quote">' + escapeHtml(quote) + '</p>' +
       (issues.length ? '<ul class="ora-feedback-notes">' + issues.map((x) => '<li>' + escapeHtml(x.text) + '</li>').join('') + '</ul>' : '') +
