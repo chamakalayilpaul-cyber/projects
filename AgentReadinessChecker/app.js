@@ -1063,11 +1063,14 @@
     search: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
   };
 
-  // The journey tree's shape (how many branches it has, and whether each one ends
-  // confidently or trails off into a search) is keyed off the same tier (statusWord
-  // of the overall score) that drives every other reserved-domain behavior in this
-  // file. A strong site gives the agent several good pages to branch into; a weak one
-  // gives it nothing to explore, so it takes one straight, uncertain line to a search.
+  // Every tier renders the same full journey shape: home -> docs, then a direct
+  // page hit, a deeper docs branch, and a last-resort search. Which of those a
+  // tier's site doesn't actually have is keyed off statusWord(overall), same as
+  // every other reserved-domain behavior in this file. A piece the site doesn't
+  // have is marked `dim` (drawn gray with a dashed line, so the chart always
+  // shows the complete journey with its gaps visible) and, unless it's the
+  // search fallback (which always genuinely happens), also `ghost` — excluded
+  // from the step/duration/cost math below since the agent never takes it.
   function oraJourneyTree(url, overall) {
     const tier = statusWord(overall);
     let pageIndex = 0;
@@ -1076,29 +1079,33 @@
       pageIndex += 1;
       return '/' + ORA_JOURNEY_PAGE_POOL[Math.floor(oraSeeded(key) * ORA_JOURNEY_PAGE_POOL.length)];
     };
-    const home = { label: 'home', kind: 'home', edge: null };
-    const docsNode = (edge) => ({ label: 'docs', kind: 'docs', edge });
-    const searchNode = (edge) => ({ label: 'search', kind: 'search', edge });
-    const pageNode = (edge) => ({ label: pick(), kind: 'page', edge });
+    const make = (kind, label, edge, dim, ghost) => ({ label, kind, edge, dim, ghost });
+    const docsNode = (edge, dim, ghost) => make('docs', 'docs', edge, dim, ghost);
+    const searchNode = (edge, dim, ghost) => make('search', 'search', edge, dim, ghost);
+    const pageNode = (edge, dim, ghost) => make('page', pick(), edge, dim, ghost);
 
-    if (tier === 'low') {
-      return { first: [home], branches: [[pageNode('dashed'), searchNode('dashed')]] };
-    }
-    if (tier === 'medium') {
-      return {
-        first: [home, docsNode('solid')],
-        branches: [[pageNode(null)], [pageNode('dashed'), searchNode('dashed')]],
-      };
-    }
+    const hasTopDocs = tier !== 'low';
+    const hasDirectPage = tier !== 'low';
+    const hasDeepDocs = tier === 'high';
+    const fallbackDim = tier !== 'high';
+
+    const home = make('home', 'home', null, false, false);
+    const firstDocs = docsNode(hasTopDocs ? 'solid' : 'dashed', !hasTopDocs, !hasTopDocs);
+    const branchAPage = pageNode(hasDirectPage ? null : 'dashed', !hasDirectPage, !hasDirectPage);
+    const branchBDocs1 = docsNode(hasDeepDocs ? null : 'dashed', !hasDeepDocs, !hasDeepDocs);
+    const branchBDocs2 = docsNode(hasDeepDocs ? 'solid' : 'dashed', !hasDeepDocs, !hasDeepDocs);
+    const branchCPage = pageNode('dashed', fallbackDim, false);
+    const branchCSearch = searchNode('dashed', fallbackDim, false);
+
     return {
-      first: [home, docsNode('solid')],
-      branches: [[pageNode(null)], [docsNode(null), docsNode('solid')], [pageNode('dashed'), searchNode('dashed')]],
+      first: [home, firstDocs],
+      branches: [[branchAPage], [branchBDocs1, branchBDocs2], [branchCPage, branchCSearch]],
     };
   }
 
   function oraJourneyNodeHtml(n) {
     return (
-      '<span class="ora-journey-node ora-journey-node--' + n.kind + '">' + (ORA_JOURNEY_ICONS[n.kind] || ORA_JOURNEY_ICONS.page) + '<span>' + escapeHtml(n.label) + '</span></span>'
+      '<span class="ora-journey-node ora-journey-node--' + n.kind + (n.dim ? ' ora-journey-node--dim' : '') + '">' + (ORA_JOURNEY_ICONS[n.kind] || ORA_JOURNEY_ICONS.page) + '<span>' + escapeHtml(n.label) + '</span></span>'
     );
   }
 
@@ -1112,8 +1119,9 @@
     const host = displayHost(ora.url);
     const tree = oraJourneyTree(ora.url, ora.overall);
     const allNodes = tree.first.concat(...tree.branches);
-    const steps = allNodes.length + 1;
-    const searches = allNodes.filter((n) => n.kind === 'search').length;
+    const realNodes = allNodes.filter((n) => !n.ghost);
+    const steps = realNodes.length + 1;
+    const searches = realNodes.filter((n) => n.kind === 'search').length;
     const reasoningSteps = 1 + Math.round(oraSeeded(ora.url + '::journey::reasoning'));
     const secondsPerStep = 7 + oraSeeded(ora.url + '::journey::duration') * 5;
     const duration = steps * secondsPerStep;
@@ -1132,7 +1140,11 @@
       '<div class="ora-journey-tree">' +
       '<div class="ora-journey-chain ora-journey-chain--first">' + oraJourneyChainHtml(firstChain) + '</div>' +
       (tree.branches.length > 1
-        ? '<div class="ora-journey-trunk">' + tree.branches.map((chain) => '<div class="ora-journey-chain">' + oraJourneyChainHtml(chain) + '</div>').join('') + '</div>'
+        ? '<div class="ora-journey-trunk">' +
+          tree.branches
+            .map((chain) => '<div class="ora-journey-chain' + (chain[0].dim ? ' ora-journey-chain--dashed' : '') + '">' + oraJourneyChainHtml(chain) + '</div>')
+            .join('') +
+          '</div>'
         : '') +
       '</div>';
 
@@ -1511,10 +1523,6 @@
     setupStyleSwitch();
     setupUrlSuggestions();
     $('#scan-form').addEventListener('submit', handleSubmit);
-    $('#back-to-landing').addEventListener('click', (e) => {
-      e.preventDefault();
-      history.back();
-    });
     $('#footer-check-another').addEventListener('click', (e) => {
       e.preventDefault();
       goToLanding(true);
