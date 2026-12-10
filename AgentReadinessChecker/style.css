@@ -1715,8 +1715,11 @@ button {
   left: -20px;
   top: 50%;
   width: 20px;
-  height: 2px;
-  background: var(--border);
+  height: 0;
+  border-top: 2px solid var(--border);
+}
+.ora-journey-trunk .ora-journey-chain--dashed::before {
+  border-top-style: dashed;
 }
 .ora-journey-node {
   display: inline-flex;
@@ -1741,6 +1744,13 @@ button {
 }
 .ora-journey-node--search svg {
   color: var(--primary-blue);
+}
+.ora-journey-node--dim {
+  background: var(--bg-alt);
+  color: var(--muted);
+}
+.ora-journey-node--dim svg {
+  color: var(--muted);
 }
 .ora-journey-edge {
   width: 24px;
